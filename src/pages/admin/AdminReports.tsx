@@ -19,7 +19,9 @@ import {
   planLabel,
   planPriceLabel,
   planTone,
+  periodPaymentText,
 } from '@/lib/adminReport'
+import { PeriodPaymentCell } from '@/components/admin/PeriodPaymentCell'
 import { formatCount } from '@/lib/dashboard'
 import { downloadReport } from '@/lib/report'
 import type { ReportFormat } from '@/lib/report'
@@ -80,6 +82,14 @@ const EXPORT_COLUMNS: ExportColumn<GarageReportRow>[] = [
   { header: 'City', value: ({ garage }) => garage.city, width: 16 },
   { header: 'Plan', value: ({ subscription }) => planLabel(subscription.plan), width: 14 },
   { header: 'Plan Price', value: ({ subscription }) => Number(subscription.price) || 0, align: 'right', width: 12 },
+  { header: 'Payment', value: ({ subscription }) => periodPaymentText(subscription), width: 34 },
+  {
+    header: 'Amount Paid',
+    value: ({ subscription }) =>
+      subscription.payment?.status === 'SUCCESS' ? subscription.payment.amount : 0,
+    align: 'right',
+    width: 12,
+  },
   {
     header: 'Start Date',
     value: ({ subscription }) => formatDate(subscription.startDate),
@@ -227,6 +237,11 @@ export function AdminReports() {
           <span className="text-xs text-slate-500">{planPriceLabel(subscription.price)}</span>
         </div>
       ),
+    },
+    {
+      header: 'Payment',
+      className: 'min-w-[8rem]',
+      accessor: ({ subscription }) => <PeriodPaymentCell subscription={subscription} />,
     },
     {
       header: 'Start',
