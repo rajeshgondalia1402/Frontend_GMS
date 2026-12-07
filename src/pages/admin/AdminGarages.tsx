@@ -35,8 +35,10 @@ import {
   planLabel,
   planPriceLabel,
   planTone,
+  periodPaymentText,
   subscriptionBadge,
 } from '@/lib/adminReport'
+import { PeriodPaymentCell } from '@/components/admin/PeriodPaymentCell'
 import { downloadReport } from '@/lib/report'
 import type { ReportFormat } from '@/lib/report'
 import { ExportButtons } from '@/components/common/ExportButtons'
@@ -88,6 +90,14 @@ const EXPORT_COLUMNS: ExportColumn<GarageReportRow>[] = [
   // Written as a number, so the sheet can sort and total the column.
   { header: 'Plan Price', value: ({ subscription }) => Number(subscription.price) || 0, align: 'right', width: 12 },
   { header: 'Duration (Days)', value: ({ subscription }) => subscription.durationDays, align: 'right', width: 15 },
+  { header: 'Payment', value: ({ subscription }) => periodPaymentText(subscription), width: 34 },
+  {
+    header: 'Amount Paid',
+    value: ({ subscription }) =>
+      subscription.payment?.status === 'SUCCESS' ? subscription.payment.amount : 0,
+    align: 'right',
+    width: 12,
+  },
   { header: 'Stored Status', value: ({ subscription }) => subscription.status, align: 'center', width: 14 },
   {
     header: 'Start Date',
@@ -373,6 +383,11 @@ export function AdminGarages() {
           <span className="text-xs text-slate-500">{planPriceLabel(subscription.price)}</span>
         </div>
       ),
+    },
+    {
+      header: 'Payment',
+      className: 'min-w-[8rem]',
+      accessor: ({ subscription }) => <PeriodPaymentCell subscription={subscription} />,
     },
     {
       header: 'Start',
