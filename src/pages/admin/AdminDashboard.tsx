@@ -163,10 +163,10 @@ export function AdminDashboard() {
           <div className="min-w-0 [&>div]:h-full">
             <BreakdownCard
               title="Subscription Revenue"
-              caption="Paid plans sold, all time"
+              caption="Plan payments received, all time"
               icon={Wallet}
               total={summary ? formatCurrency(totalRevenue) : '—'}
-              totalLabel="Total earned from paid plans"
+              totalLabel="Received from garages"
               loading={loading}
               parts={[
                 {
@@ -182,7 +182,7 @@ export function AdminDashboard() {
                   color: REVENUE_COLORS.yearly,
                 },
               ]}
-              footnote="Each subscription sold is valued at its plan's current price."
+              footnote="Successful Razorpay payments only. See Payments for the full list."
             />
           </div>
 

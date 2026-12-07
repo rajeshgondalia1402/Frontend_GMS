@@ -4,6 +4,8 @@ import type { JobCardListParams, JobCardRecord } from '@/types/jobCard'
 import type {
   ActiveGaragesParams,
   ActiveGaragesReport,
+  AdminPaymentsData,
+  AdminPaymentsParams,
   AdminChangePasswordData,
   AdminChangePasswordPayload,
   AdminDashboardSummary,
@@ -187,7 +189,31 @@ export function listExpiringTrials(
   )
 }
 
+/**
+ * `GET /api/admin/payments` — the subscription payments garages made through
+ * Razorpay. `summary` is always the money actually received (SUCCESS) under
+ * the same search, dates and plan, whatever `status` the list shows.
+ */
+export function listPayments(params: AdminPaymentsParams = {}): Promise<AdminPaymentsData> {
+  const query = new URLSearchParams()
+  if (params.search) query.set('search', params.search)
+  if (params.fromDate) query.set('fromDate', params.fromDate)
+  if (params.toDate) query.set('toDate', params.toDate)
+  if (params.status) query.set('status', params.status)
+  if (params.plan) query.set('plan', params.plan)
+  if (params.page) query.set('page', String(params.page))
+  if (params.limit) query.set('limit', String(params.limit))
+  if (params.sortBy) query.set('sortBy', params.sortBy)
+  if (params.sortOrder) query.set('sortOrder', params.sortOrder)
+
+  const tail = query.toString()
+  return apiRequest<AdminPaymentsData>(`/admin/payments${tail ? `?${tail}` : ''}`, {
+    authScope: 'admin',
+  })
+}
+
 export const adminService = {
+  listPayments,
   listActiveGarages,
   listExpiringTrials,
   login,

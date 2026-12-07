@@ -109,3 +109,41 @@ export function daysLeftClass(sub: GarageReportSubscription): string {
   if (sub.expiringSoon) return 'text-amber-600'
   return 'text-slate-700'
 }
+
+/**
+ * How a subscription period was paid for, in one line:
+ *   a free trial       -> "Free trial"
+ *   a payment on file  -> "Paid ₹1,499" (or its status, if it did not succeed)
+ *   a paid plan with no payment record -> "No payment record"
+ * `demo` marks local demo data, so it is never mistaken for Razorpay money.
+ */
+export function periodPayment(sub: GarageReportSubscription): {
+  label: string
+  tone: Tone
+  detail: string | null
+  demo: boolean
+} {
+  if (sub.plan === 'FREE_TRIAL') {
+    return { label: 'Free trial', tone: 'neutral', detail: null, demo: false }
+  }
+  const payment = sub.payment
+  if (!payment) {
+    return { label: 'No payment record', tone: 'warning', detail: null, demo: false }
+  }
+  const demo = payment.gateway !== 'RAZORPAY'
+  const detail = payment.paymentId
+  if (payment.status === 'SUCCESS') {
+    return { label: `Paid ${formatCurrency(payment.amount)}`, tone: 'success', detail, demo }
+  }
+  const status = payment.status.charAt(0) + payment.status.slice(1).toLowerCase()
+  return { label: `${status} ${formatCurrency(payment.amount)}`, tone: 'danger', detail, demo }
+}
+
+/** The payment as one spreadsheet cell, e.g. "Paid ₹1,499 (pay_Rk8x…)". */
+export function periodPaymentText(sub: GarageReportSubscription): string {
+  const p = periodPayment(sub)
+  const parts = [p.label]
+  if (p.detail) parts.push(`(${p.detail})`)
+  if (p.demo) parts.push('[demo]')
+  return parts.join(' ')
+}
