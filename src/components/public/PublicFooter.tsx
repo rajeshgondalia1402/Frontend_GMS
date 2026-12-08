@@ -28,6 +28,7 @@ const columns = [
     links: [
       { label: 'About Us', to: '/about' },
       { label: 'Contact Us', to: '/contact' },
+      { label: 'Privacy Policy', to: '/privacy' },
       { label: 'Login', to: '/login' },
       { label: 'Forgot Password', to: '/forgot-password' },
     ],

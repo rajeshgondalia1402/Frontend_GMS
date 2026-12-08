@@ -183,7 +183,7 @@ export function AdminReports() {
       'active-garages',
       {
         title: 'Active Garages',
-        subtitle: 'GaragePro Admin — garages live on a subscription right now',
+        subtitle: 'GaragePilot Admin — garages live on a subscription right now',
         sheetName: 'Active Garages',
         includeIndex: true,
         meta: [
