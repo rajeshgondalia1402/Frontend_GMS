@@ -92,6 +92,20 @@ export interface GarageReportSubscription {
   isExpired: boolean
   /** Still live, and runs out within the API's "soon" window (7 days). */
   expiringSoon: boolean
+  /**
+   * What the garage paid for this period. `null` for a free trial, or for a
+   * paid row from before online payment existed.
+   */
+  payment: SubscriptionPeriodPayment | null
+}
+
+export interface SubscriptionPeriodPayment {
+  paymentId: string | null
+  /** RAZORPAY for real payments; DEMO only in local demo data. */
+  gateway: string
+  amount: number
+  status: SubscriptionPaymentStatus
+  paidAt: string | null
 }
 
 export interface GarageReportRow {
@@ -305,4 +319,85 @@ export interface ExpiringTrialsReport {
   windowDays: number
   garages: GarageReportRow[]
   pagination: Pagination
+}
+
+// ---------------------------------------------------------------------------
+// Admin — subscription payments (GET /api/admin/payments)
+// ---------------------------------------------------------------------------
+
+/** A Razorpay attempt's state. Only SUCCESS is money received. */
+export type SubscriptionPaymentStatus = 'SUCCESS' | 'PENDING' | 'FAILED' | 'REFUNDED'
+
+/** `?status=` — one status, or every attempt. */
+export type PaymentStatusFilter = SubscriptionPaymentStatus | 'ALL'
+
+export type PaidPlan = 'MONTHLY' | 'YEARLY'
+
+export type AdminPaymentsSortBy = 'paymentDate' | 'amount' | 'createdAt'
+
+export interface AdminPaymentsParams {
+  page?: number
+  limit?: number
+  /** Payment ID / order ID, garage or owner name, or the owner's mobile. */
+  search?: string
+  /** Inclusive Indian calendar days, `YYYY-MM-DD`. */
+  fromDate?: string
+  toDate?: string
+  /** Defaults to SUCCESS on the API. */
+  status?: PaymentStatusFilter
+  plan?: PaidPlan
+  sortBy?: AdminPaymentsSortBy
+  sortOrder?: 'asc' | 'desc'
+}
+
+export interface AdminPaymentRow {
+  id: string
+  /** Razorpay payment ID — `null` for an attempt that never reached payment. */
+  paymentId: string | null
+  orderId: string
+  /** RAZORPAY for real payments; DEMO only in local demo data. */
+  gateway: string
+  amount: number
+  currency: string
+  status: SubscriptionPaymentStatus
+  purpose: 'NEW' | 'RENEWAL' | 'PLAN_CHANGE' | string
+  plan: SubscriptionPlan | null
+  planDurationDays: number | null
+  failureReason: string | null
+  /** When Razorpay confirmed the money; `null` if it never did. */
+  paidAt: string | null
+  createdAt: string
+  garage: {
+    id: string
+    garageName: string
+    ownerName: string
+    mobileNumber: string
+    city: string
+  } | null
+}
+
+export interface AdminPaymentsSummary {
+  /** Money received (SUCCESS only) under the search, dates and plan. */
+  totalAmount: number
+  paymentCount: number
+  payingGarages: number
+  averageAmount: number
+  highestAmount: number
+  byPlan: Record<PaidPlan, { count: number; amount: number }>
+  refundedAmount: number
+  refundedCount: number
+}
+
+export interface AdminPaymentsData {
+  payments: AdminPaymentRow[]
+  pagination: Pagination
+  summary: AdminPaymentsSummary
+  statusCounts: Record<SubscriptionPaymentStatus, number>
+  filters: {
+    search: string | null
+    fromDate: string | null
+    toDate: string | null
+    status: PaymentStatusFilter
+    plan: PaidPlan | null
+  }
 }
