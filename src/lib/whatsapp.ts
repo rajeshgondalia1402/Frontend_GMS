@@ -158,14 +158,14 @@ export function trialReminderMessage(input: TrialReminderMessageInput): string {
 
   lines.push(owner ? `Namaste ${owner} 🙏` : 'Namaste 🙏')
   lines.push('')
-  lines.push(`Greetings from ${bold('GaragePro')}! Thank you for trying GaragePro at ${bold(garage)}.`)
+  lines.push(`Greetings from ${bold('GaragePilot')}! Thank you for trying GaragePilot at ${bold(garage)}.`)
   lines.push('')
   lines.push(
     `This is a gentle reminder that your ${bold('free trial ends on ' + ends)} — only ${left} to go.`,
   )
   lines.push('')
   lines.push(
-    'To keep using GaragePro without any interruption, please choose a subscription plan before the trial ends. Everything you have set up stays exactly as it is:',
+    'To keep using GaragePilot without any interruption, please choose a subscription plan before the trial ends. Everything you have set up stays exactly as it is:',
   )
   lines.push('✅ Customers, vehicles and job cards')
   lines.push('✅ Billing, payments and WhatsApp receipts')
@@ -179,10 +179,10 @@ export function trialReminderMessage(input: TrialReminderMessageInput): string {
     'Simply reply to this message with the plan you prefer, and our team will share the details and activate it for you.',
   )
   lines.push('')
-  lines.push('Thank you for being part of GaragePro. We look forward to supporting your garage.')
+  lines.push('Thank you for being part of GaragePilot. We look forward to supporting your garage.')
   lines.push('')
   lines.push('Warm regards,')
-  lines.push(bold('Team GaragePro'))
+  lines.push(bold('Team GaragePilot'))
 
   return lines.join('\n')
 }
@@ -262,14 +262,14 @@ function howToLines(ended: boolean, endsOn: string): string[] {
   if (ended) {
     return [
       bold('How to subscribe'),
-      '1. Open GaragePro and log in with your mobile number',
+      '1. Open GaragePilot and log in with your mobile number',
       '2. Choose the Monthly or Yearly plan',
       '3. Your plan is activated instantly',
     ]
   }
   return [
     bold('How to subscribe'),
-    `When it ends on ${endsOn}, simply log in to GaragePro with your mobile number — you will be asked to choose the Monthly or Yearly plan, and it is activated instantly.`,
+    `When it ends on ${endsOn}, simply log in to GaragePilot with your mobile number — you will be asked to choose the Monthly or Yearly plan, and it is activated instantly.`,
     '',
     'Would you like to subscribe before then? Just reply to this message and our team will set it up for you.',
   ]
@@ -296,12 +296,12 @@ export function subscriptionReminderMessage(input: SubscriptionReminderMessageIn
   const lines: string[] = []
   lines.push(owner ? `Namaste ${owner} 🙏` : 'Namaste 🙏')
   lines.push('')
-  lines.push(`Greetings from ${bold('GaragePro')}! Thank you for running ${bold(garage)} with us.`)
+  lines.push(`Greetings from ${bold('GaragePilot')}! Thank you for running ${bold(garage)} with us.`)
   lines.push('')
 
   if (kind === 'expired') {
     if (sub.status === 'CANCELLED') {
-      lines.push(`Your GaragePro subscription has been ${bold('cancelled')}.`)
+      lines.push(`Your GaragePilot subscription has been ${bold('cancelled')}.`)
     } else {
       const ago = sub.expiredDaysAgo > 0 ? ` (${dayCount(sub.expiredDaysAgo)} ago)` : ''
       lines.push(`Your ${what} ${bold(`ended on ${date}`)}${ago}.`)
@@ -323,7 +323,7 @@ export function subscriptionReminderMessage(input: SubscriptionReminderMessageIn
     lines.push('')
     lines.push(
       isTrial
-        ? 'To keep using GaragePro without any interruption, please choose a subscription plan before the trial ends. Everything you have set up stays exactly as it is:'
+        ? 'To keep using GaragePilot without any interruption, please choose a subscription plan before the trial ends. Everything you have set up stays exactly as it is:'
         : 'Please renew so your garage keeps running without any interruption. Everything stays exactly as it is:',
     )
     lines.push(...KEEPS_LINES)
@@ -348,7 +348,7 @@ export function subscriptionReminderMessage(input: SubscriptionReminderMessageIn
   lines.push('Need any help? Simply reply to this message and our team will assist you.')
   lines.push('')
   lines.push('Warm regards,')
-  lines.push(bold('Team GaragePro'))
+  lines.push(bold('Team GaragePilot'))
 
   return lines.join('\n')
 }

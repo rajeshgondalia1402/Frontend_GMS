@@ -13,6 +13,7 @@ import {
   Features as PublicFeatures,
   Guide as PublicGuide,
   Home as PublicHome,
+  Privacy as PublicPrivacy,
   Subscription as PublicSubscription,
 } from '@/pages/public'
 
@@ -65,6 +66,7 @@ export const router = createBrowserRouter([
       { path: '/subscription', element: <PublicSubscription /> },
       { path: '/about', element: <PublicAbout /> },
       { path: '/contact', element: <PublicContact /> },
+      { path: '/privacy', element: <PublicPrivacy /> },
     ],
   },
 

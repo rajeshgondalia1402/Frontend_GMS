@@ -320,7 +320,7 @@ export function AdminGarages() {
       'garages',
       {
         title: 'Garage List',
-        subtitle: 'GaragePro Admin — every registered garage and its subscription',
+        subtitle: 'GaragePilot Admin — every registered garage and its subscription',
         sheetName: 'Garages',
         includeIndex: true,
         // What the sheet is a snapshot of, so a saved file explains itself.

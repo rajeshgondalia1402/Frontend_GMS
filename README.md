@@ -1,4 +1,4 @@
-# GaragePro — Garage Management SaaS (Frontend)
+# GaragePilot — Garage Management SaaS (Frontend)
 
 A mobile-first Garage Management SaaS frontend built with React, TypeScript and
 Tailwind CSS. It talks to the **Node.js API** in
@@ -1107,21 +1107,11 @@ The page offers links that answer the common questions immediately instead.
 
 ### Brand, logo and palette
 
-The public site is branded **GaragePilot — Smart Garage Management**, from
-`public/GMS_Logo.png`. The signed-in app, the auth screens, the web manifest
-and the generated PDFs still say *GaragePro*; that rename was deliberately left
-for a separate pass, so the two names coexist today:
-
-| Says GaragePilot | Still says GaragePro |
-| --- | --- |
-| The whole public site and its copy | `/login`, `/register` and the other auth screens |
-| `<title>`, meta description, Open Graph / Twitter tags | The sidebar and top bar (`AppShell`) |
-| The dashboard still on the home page | `public/manifest.webmanifest` |
-| | Invoice and car-sale-receipt PDFs (`src/lib/invoice.ts`) |
-
-Because `index.html` holds the app-wide defaults, the **browser tab reads
-GaragePilot on every screen**, including the auth screens whose own heading
-still says GaragePro.
+The product is branded **GaragePilot — Smart Garage Management** everywhere,
+from `public/GMS_Logo.png`: the public site, the auth screens, the signed-in
+app, the web manifest, the generated PDFs, the admin panel and the WhatsApp
+messages sent to garage owners (`src/lib/whatsapp.ts`). Use only the name
+GaragePilot in new copy.
 
 #### Assets
 

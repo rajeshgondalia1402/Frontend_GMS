@@ -19,7 +19,9 @@ import {
 import { AuthHeader } from '@/components/auth/AuthHeader'
 import { RegisterStepIndicator } from '@/components/auth/RegisterSteps'
 import type { RegisterStep } from '@/components/auth/RegisterSteps'
-import { Button, Input, OtpInput, PasswordInput, useToast } from '@/components/ui'
+import { Button, Input, OtpInput, PasswordInput, WhatsappIcon, useToast } from '@/components/ui'
+import { CONTACT_WHATSAPP_DEMO_HREF } from '@/lib/publicContact'
+import { trackMetaEvent } from '@/lib/metaPixel'
 import { useAuth } from '@/context/AuthContext'
 import { useCountdown } from '@/hooks/useCountdown'
 import { authService } from '@/services/authService'
@@ -271,6 +273,9 @@ export function Register() {
       setCreating('registering')
       await authService.register(payload)
 
+      // Lets Meta ads optimise for real sign-ups (no-op without a pixel id; no personal data sent).
+      trackMetaEvent('CompleteRegistration', { content_name: 'Garage account', status: true })
+
       setCreating('signing-in')
       const session = await login({ mobileNumber, password: values.password })
       toast(`Welcome to GaragePilot, ${session.user.ownerName}! Your 30-day free trial has started.`, 'success')
@@ -323,6 +328,16 @@ export function Register() {
               : 'Almost done. These details appear on your job cards and bills.'
         }
       />
+
+      {/* Most owners the ads reach in Surat read Gujarati first. */}
+      {step === 'mobile' && (
+        <div lang="gu" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-900">
+          <p className="font-semibold">ગેરેજ માલિકો માટે · પહેલો મહિનો ફ્રી · કાર્ડની જરૂર નથી</p>
+          <p className="mt-0.5 text-amber-800">
+            તમારો મોબાઈલ નંબર નાખો, OTP થી ચકાસો — એ જ નંબર તમારું લોગિન બનશે.
+          </p>
+        </div>
+      )}
 
       <RegisterStepIndicator current={step} />
 
@@ -388,6 +403,28 @@ export function Register() {
           >
             Send OTP
           </Button>
+
+          {/* Many owners want to see the app before they sign up: give them a
+              conversation instead of losing them. */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
+            <p lang="gu" className="text-sm font-semibold text-emerald-900">
+              પહેલાં ડેમો જોવો છે?
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-emerald-800">
+              <span lang="gu">WhatsApp પર મેસેજ કરો — અમે તમને એપ બતાવીશું.</span> Prefer a demo first? Message us on
+              WhatsApp.
+            </p>
+            <a
+              href={CONTACT_WHATSAPP_DEMO_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackMetaEvent('Contact', { content_name: 'WhatsApp demo from register' })}
+              className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            >
+              <WhatsappIcon className="h-4 w-4" />
+              <span lang="gu">WhatsApp પર ડેમો જુઓ</span>
+            </a>
+          </div>
         </form>
       )}
 
@@ -567,6 +604,14 @@ export function Register() {
         <ShieldCheck className="h-4 w-4 text-emerald-500" />
         30-day free trial • No payment required
       </div>
+
+      <p className="mt-2 text-center text-[11px] text-slate-400">
+        By creating an account you agree to our{' '}
+        <Link to="/privacy" className="font-medium text-slate-500 underline hover:text-primary-700">
+          Privacy Policy
+        </Link>
+        .
+      </p>
 
       <div className="my-6 border-t border-slate-100" />
 
