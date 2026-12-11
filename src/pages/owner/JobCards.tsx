@@ -45,7 +45,12 @@ import { downloadReport } from '@/lib/report'
 import type { ReportFormat } from '@/lib/report'
 import { ExportButtons } from '@/components/common/ExportButtons'
 import { downloadInvoice } from '@/lib/invoice'
-import { customerWhatsappNumber, paymentReceiptMessage, whatsappLink } from '@/lib/whatsapp'
+import {
+  customerWhatsappNumber,
+  paymentReceiptMessage,
+  startWhatsapp,
+  whatsappLink,
+} from '@/lib/whatsapp'
 import { JobCardMoreDetails } from '@/components/jobcards'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/auth'
@@ -252,8 +257,7 @@ export function JobCards() {
     const number = receiptWhatsappNumber(job)
     if (!number) return
 
-    const tab = window.open('', '_blank')
-    if (tab) tab.opener = null
+    const whatsapp = startWhatsapp()
     setWhatsapping(job.id)
 
     try {
@@ -265,7 +269,7 @@ export function JobCards() {
       const latest = payments[payments.length - 1]
 
       if (!latest) {
-        tab?.close()
+        whatsapp.cancel()
         toast('There is no receipt on this card to send yet.', 'error')
         return
       }
@@ -287,10 +291,9 @@ export function JobCards() {
         }),
       )
 
-      if (tab) tab.location.href = link
-      else window.open(link, '_blank', 'noopener,noreferrer')
+      whatsapp.send(link)
     } catch (err) {
-      tab?.close()
+      whatsapp.cancel()
       toast(
         err instanceof ApiError ? err.message : 'Could not prepare the WhatsApp receipt.',
         'error',

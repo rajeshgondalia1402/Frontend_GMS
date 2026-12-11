@@ -187,182 +187,118 @@ export function trialReminderMessage(input: TrialReminderMessageInput): string {
   return lines.join('\n')
 }
 
-/**
- * Which subscription message a garage gets, from where its subscription
- * stands on the Garage Subscriptions report:
- *
- *   expired       ended (or cancelled) — log in and choose a plan to resume
- *   expiringSoon  still live, ends within the report's 7 day window
- *   freeTrial     on a live free trial with time to spare — an early nudge
- *
- * A live paid plan that is not close to its end needs no message (`null`).
- */
-export type SubscriptionReminderKind = 'expired' | 'expiringSoon' | 'freeTrial'
-
-/** The little of a report row's subscription the messages read. */
-export interface SubscriptionReminderSubscription {
-  plan: string
-  status: string
-  endDate: string
-  pendingDays: number
-  expiredDaysAgo: number
-  isExpired: boolean
-  expiringSoon: boolean
-}
-
-export function subscriptionReminderKind(
-  sub: SubscriptionReminderSubscription,
-): SubscriptionReminderKind | null {
-  if (sub.isExpired || sub.status === 'CANCELLED') return 'expired'
-  if (sub.expiringSoon) return 'expiringSoon'
-  if (sub.plan === 'FREE_TRIAL') return 'freeTrial'
-  return null
-}
-
-/** What the WhatsApp button says it will send, per kind. */
-export const SUBSCRIPTION_REMINDER_LABELS: Record<SubscriptionReminderKind, string> = {
-  expired: 'renewal message',
-  expiringSoon: 'expiry reminder',
-  freeTrial: 'free trial reminder',
-}
-
-export interface SubscriptionReminderMessageInput {
-  ownerName?: string | null
-  garageName?: string | null
-  subscription: SubscriptionReminderSubscription
-}
-
-/** `MONTHLY` → `Monthly`, `HALF_YEARLY` → `Half Yearly`. */
-function planName(plan: string): string {
-  return plan
-    .toLowerCase()
-    .split('_')
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
-}
-
-function dayCount(days: number): string {
-  return days === 1 ? '1 day' : `${days} days`
-}
-
-/** What a garage keeps by subscribing — the same three lines in every message. */
-const KEEPS_LINES = [
-  '✅ Customers, vehicles and job cards',
-  '✅ Billing, payments and WhatsApp receipts',
-  '✅ Staff, reports and your complete history',
-]
-
-/**
- * How to renew. The garage does it itself, from the login screen — which only
- * offers the plans once the trial or plan has ended, so a garage that is still
- * live is told what will happen then, and to reply to subscribe any earlier.
- */
-function howToLines(ended: boolean, endsOn: string): string[] {
-  if (ended) {
-    return [
-      bold('How to subscribe'),
-      '1. Open GaragePilot and log in with your mobile number',
-      '2. Choose the Monthly or Yearly plan',
-      '3. Your plan is activated instantly',
-    ]
-  }
-  return [
-    bold('How to subscribe'),
-    `When it ends on ${endsOn}, simply log in to GaragePilot with your mobile number — you will be asked to choose the Monthly or Yearly plan, and it is activated instantly.`,
-    '',
-    'Would you like to subscribe before then? Just reply to this message and our team will set it up for you.',
-  ]
-}
-
-/**
- * The platform admin's message to a garage about its subscription, written for
- * where it stands: a free trial still running, a trial or plan about to end, or
- * one that has ended and locked the garage out.
- *
- * Prices are left out on purpose, as in the trial reminder — they live on the
- * plans and change; the garage sees them when it chooses. Handed over prefilled
- * for the admin to read, edit if needed, and send.
- */
-export function subscriptionReminderMessage(input: SubscriptionReminderMessageInput): string {
-  const { subscription: sub } = input
-  const kind = subscriptionReminderKind(sub) ?? 'expiringSoon'
-  const owner = input.ownerName?.trim()
-  const garage = input.garageName?.trim() || 'your garage'
-  const isTrial = sub.plan === 'FREE_TRIAL'
-  const what = isTrial ? 'free trial' : `${planName(sub.plan)} plan`
-  const date = receiptDate(sub.endDate)
-
-  const lines: string[] = []
-  lines.push(owner ? `Namaste ${owner} 🙏` : 'Namaste 🙏')
-  lines.push('')
-  lines.push(`Greetings from ${bold('GaragePilot')}! Thank you for running ${bold(garage)} with us.`)
-  lines.push('')
-
-  if (kind === 'expired') {
-    if (sub.status === 'CANCELLED') {
-      lines.push(`Your GaragePilot subscription has been ${bold('cancelled')}.`)
-    } else {
-      const ago = sub.expiredDaysAgo > 0 ? ` (${dayCount(sub.expiredDaysAgo)} ago)` : ''
-      lines.push(`Your ${what} ${bold(`ended on ${date}`)}${ago}.`)
-    }
-    lines.push('')
-    lines.push(
-      `Your account is paused for now, so ${garage} cannot log in. ${bold('All your data is safe')} — the moment you subscribe, everything is back exactly as you left it:`,
-    )
-    lines.push(...KEEPS_LINES)
-    if (isTrial) {
-      lines.push('')
-      lines.push('Please note: the free trial can be used only once per mobile number.')
-    }
-  } else if (kind === 'expiringSoon') {
-    const left = sub.pendingDays <= 0 ? 'it ends today' : `only ${dayCount(sub.pendingDays)} to go`
-    lines.push(
-      `This is a gentle reminder that your ${what} ${bold(`ends on ${date}`)} — ${left}.`,
-    )
-    lines.push('')
-    lines.push(
-      isTrial
-        ? 'To keep using GaragePilot without any interruption, please choose a subscription plan before the trial ends. Everything you have set up stays exactly as it is:'
-        : 'Please renew so your garage keeps running without any interruption. Everything stays exactly as it is:',
-    )
-    lines.push(...KEEPS_LINES)
-  } else {
-    lines.push(
-      `We hope you are enjoying your ${bold('free trial')}! It runs until ${bold(date)} — ${dayCount(sub.pendingDays)} left.`,
-    )
-    lines.push('')
-    lines.push(
-      'Whenever you are ready, you can move to a paid plan and keep everything you have set up:',
-    )
-    lines.push(...KEEPS_LINES)
-  }
-
-  lines.push('')
-  lines.push(bold('Plans available'))
-  lines.push('• Monthly — pay as you go')
-  lines.push('• Yearly — best value, save more')
-  lines.push('')
-  lines.push(...howToLines(kind === 'expired', date))
-  lines.push('')
-  lines.push('Need any help? Simply reply to this message and our team will assist you.')
-  lines.push('')
-  lines.push('Warm regards,')
-  lines.push(bold('Team GaragePilot'))
-
-  return lines.join('\n')
-}
-
 /** The `wa.me` link that opens the chat with the message already typed in. */
 export function whatsappLink(number: string, message: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
 }
 
 /**
- * Opens the chat in a new tab. Call it straight out of the click that asked
- * for it — a tab opened after an `await` is a pop-up as far as the browser is
- * concerned, and gets blocked.
+ * A phone or tablet, where WhatsApp is an installed app. There the chat is
+ * opened in the app itself; a browser tab would only be left behind blank.
+ */
+export function isMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const nav = navigator as Navigator & { userAgentData?: { mobile?: boolean } }
+  if (nav.userAgentData?.mobile) return true
+  const ua = nav.userAgent || ''
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true
+  // iPadOS reports itself as a Mac; the touch screen gives it away.
+  return /Macintosh/.test(ua) && nav.maxTouchPoints > 1
+}
+
+/**
+ * The app's own address for a `wa.me` link. Android gets an `intent:` that
+ * offers WhatsApp or WhatsApp Business, whichever is installed, and falls back
+ * to the `wa.me` page when neither is. iPhone gets the `whatsapp:` scheme.
+ */
+function whatsappAppUrl(link: string): string {
+  let phone = ''
+  let text = ''
+  try {
+    const url = new URL(link)
+    phone = url.pathname.replace(/\D/g, '')
+    text = url.searchParams.get('text') ?? ''
+  } catch {
+    return link
+  }
+  const query = [phone && `phone=${phone}`, text && `text=${encodeURIComponent(text)}`]
+    .filter(Boolean)
+    .join('&')
+
+  if (/Android/i.test(navigator.userAgent)) {
+    return `intent://send?${query}#Intent;scheme=whatsapp;S.browser_fallback_url=${encodeURIComponent(link)};end`
+  }
+  return `whatsapp://send?${query}`
+}
+
+/**
+ * Hands the chat to the WhatsApp app. The page itself stays where it is: the
+ * address is an app's, so the browser launches the app and does not navigate.
+ */
+function launchWhatsappApp(link: string): void {
+  window.location.href = whatsappAppUrl(link)
+}
+
+/**
+ * Opens the chat with the message typed in. On a phone that is the WhatsApp
+ * app, and the panel stays open behind it, so coming back lands on the same
+ * screen. On a computer it is WhatsApp Web in a new tab.
+ *
+ * Call it straight out of the click that asked for it — a tab or an app
+ * opened long after the click is treated as a pop-up and blocked.
  */
 export function openWhatsapp(link: string): void {
+  if (isMobileDevice()) {
+    launchWhatsappApp(link)
+    return
+  }
   window.open(link, '_blank', 'noopener,noreferrer')
+}
+
+/** What `startWhatsapp` hands back: send the link once it is known, or give up. */
+export interface WhatsappLauncher {
+  /** Opens the chat; `null` (nothing to send) is the same as `cancel`. */
+  send: (link: string | null | undefined) => void
+  cancel: () => void
+}
+
+/**
+ * For a message that is only written after a save comes back. Call it on the
+ * click itself, then `send` the link when it is ready.
+ *
+ * On a computer a tab is claimed on the click — a tab opened after an
+ * `await` is a blocked pop-up — and pointed at WhatsApp Web once the link is
+ * known. On a phone no tab is opened at all: the app is launched when the link
+ * is ready, so there is no blank page left behind to come back to.
+ */
+export function startWhatsapp(enabled = true): WhatsappLauncher {
+  if (!enabled) return { send: () => {}, cancel: () => {} }
+
+  if (isMobileDevice()) {
+    let done = false
+    return {
+      send: (link) => {
+        if (done || !link) return
+        done = true
+        launchWhatsappApp(link)
+      },
+      cancel: () => {
+        done = true
+      },
+    }
+  }
+
+  const tab = window.open('about:blank', '_blank')
+  if (tab) tab.opener = null
+  return {
+    send: (link) => {
+      if (!link) {
+        tab?.close()
+        return
+      }
+      if (tab && !tab.closed) tab.location.href = link
+      else window.open(link, '_blank', 'noopener,noreferrer')
+    },
+    cancel: () => tab?.close(),
+  }
 }

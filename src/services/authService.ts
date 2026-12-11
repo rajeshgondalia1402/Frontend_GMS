@@ -12,6 +12,7 @@ import type {
   ProfileData,
   RegisterData,
   RegisterPayload,
+  UpdateProfilePayload,
   VerifyOtpData,
 } from '@/types/auth'
 
@@ -120,7 +121,16 @@ export function getProfile(): Promise<ProfileData> {
   return apiRequest<ProfileData>('/auth/me')
 }
 
+/**
+ * `PATCH /api/auth/me` — saves the signed-in owner's garage profile and
+ * returns it as `GET /auth/me` does.
+ */
+export function updateProfile(payload: UpdateProfilePayload): Promise<ProfileData> {
+  return apiRequest<ProfileData>('/auth/me', { method: 'PATCH', body: payload })
+}
+
 export const authService = {
+  updateProfile,
   checkMobile,
   login,
   generateOtp,

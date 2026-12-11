@@ -73,6 +73,8 @@ export interface GarageReportGarage {
   workingDays: string | null
   workingHours: string | null
   registeredAt: string
+  /** Job cards the garage has made, deleted ones not counted. */
+  totalJobs: number
 }
 
 /** The subscription half of a report row, with the day counts worked out. */
@@ -149,6 +151,10 @@ export interface GarageReportParams {
   sortBy?: GarageReportSortBy
   /** Default `desc`. */
   sortOrder?: 'asc' | 'desc'
+  /** Registered on or after this Indian day (YYYY-MM-DD). Narrows the counts too. */
+  fromDate?: string
+  /** Registered on or before this Indian day (YYYY-MM-DD). */
+  toDate?: string
 }
 
 export interface GarageReportData {
@@ -275,6 +281,10 @@ export interface ActiveGaragesParams {
   sortBy?: ActiveGaragesSortBy
   /** Default `desc`. */
   sortOrder?: 'asc' | 'desc'
+  /** Registered on or after this Indian day (YYYY-MM-DD). Narrows the counts too. */
+  fromDate?: string
+  /** Registered on or before this Indian day (YYYY-MM-DD). */
+  toDate?: string
 }
 
 /**
@@ -293,6 +303,37 @@ export interface ActiveGaragesReport {
     monthlyGarages: number
     /** What `plan=YEARLY` lists. */
     yearlyGarages: number
+  }
+  pagination: Pagination
+}
+
+/** Query for `GET /api/admin/reports/today-garages`; all optional. */
+export interface TodayGaragesParams {
+  /** Indian calendar day, YYYY-MM-DD. Default today. */
+  date?: string
+  page?: number
+  limit?: number
+  /** Owner name, garage name, city, email or mobile number. */
+  search?: string
+  /** Default `createdAt` (when the garage registered). */
+  sortBy?: ActiveGaragesSortBy
+  /** Default `desc` — newest first. */
+  sortOrder?: 'asc' | 'desc'
+}
+
+/** `GET /api/admin/reports/today-garages` — garages registered on one day. */
+export interface TodayGaragesReport {
+  /** The day listed, YYYY-MM-DD. */
+  date: string
+  isToday: boolean
+  garages: GarageReportRow[]
+  /** The whole day; ignores `search`. registered = freeTrial + paid + notActive. */
+  counts: {
+    registered: number
+    freeTrial: number
+    paid: number
+    /** Registered that day, but the trial or plan has already ended. */
+    notActive: number
   }
   pagination: Pagination
 }

@@ -1,4 +1,5 @@
 import { apiRequest } from './httpClient'
+import type { LoginData } from '@/types/auth'
 import { jobCardQuery } from './jobCardService'
 import type { JobCardListParams, JobCardRecord } from '@/types/jobCard'
 import type {
@@ -12,6 +13,8 @@ import type {
   AdminGrowthChart,
   ExpiringTrialsParams,
   ExpiringTrialsReport,
+  TodayGaragesParams,
+  TodayGaragesReport,
   AdminLoginData,
   AdminLoginPayload,
   GarageJobCardsData,
@@ -61,6 +64,8 @@ function garageReportQuery(params: GarageReportParams): string {
   if (params.expiringInDays !== undefined) {
     query.set('expiringInDays', String(params.expiringInDays))
   }
+  if (params.fromDate) query.set('fromDate', params.fromDate)
+  if (params.toDate) query.set('toDate', params.toDate)
   if (params.page) query.set('page', String(params.page))
   if (params.limit) query.set('limit', String(params.limit))
   if (params.sortBy) query.set('sortBy', params.sortBy)
@@ -157,6 +162,8 @@ export function listActiveGarages(params: ActiveGaragesParams = {}): Promise<Act
   const query = new URLSearchParams()
   if (params.search) query.set('search', params.search)
   if (params.plan) query.set('plan', params.plan)
+  if (params.fromDate) query.set('fromDate', params.fromDate)
+  if (params.toDate) query.set('toDate', params.toDate)
   if (params.page) query.set('page', String(params.page))
   if (params.limit) query.set('limit', String(params.limit))
   if (params.sortBy) query.set('sortBy', params.sortBy)
@@ -212,7 +219,36 @@ export function listPayments(params: AdminPaymentsParams = {}): Promise<AdminPay
   })
 }
 
+/**
+ * `POST /api/admin/garage/:garageId/session` — a garage login for the admin,
+ * to see that garage's own panel. Read-only, and it lasts 2 hours.
+ */
+export function openGarageSession(garageId: string): Promise<LoginData & { viewedByAdmin: true }> {
+  return apiRequest<LoginData & { viewedByAdmin: true }>(`/admin/garage/${encodeURIComponent(garageId)}/session`, {
+    method: 'POST',
+    authScope: 'admin',
+  })
+}
+
+/** `GET /api/admin/reports/today-garages` — garages registered today, or on `date`. */
+export function listTodayGarages(params: TodayGaragesParams = {}): Promise<TodayGaragesReport> {
+  const query = new URLSearchParams()
+  if (params.date) query.set('date', params.date)
+  if (params.search) query.set('search', params.search)
+  if (params.page) query.set('page', String(params.page))
+  if (params.limit) query.set('limit', String(params.limit))
+  if (params.sortBy) query.set('sortBy', params.sortBy)
+  if (params.sortOrder) query.set('sortOrder', params.sortOrder)
+
+  const tail = query.toString()
+  return apiRequest<TodayGaragesReport>(`/admin/reports/today-garages${tail ? `?${tail}` : ''}`, {
+    authScope: 'admin',
+  })
+}
+
 export const adminService = {
+  listTodayGarages,
+  openGarageSession,
   listPayments,
   listActiveGarages,
   listExpiringTrials,
