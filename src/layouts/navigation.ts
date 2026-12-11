@@ -1,4 +1,5 @@
 import {
+  UserPlus,
   LayoutDashboard,
   Users,
   Car,
@@ -90,6 +91,7 @@ export const adminNav: NavItem[] = [
     children: [
       { label: 'Garage Subscriptions', to: '/admin/garages', icon: Building2 },
       { label: 'Active Garages', to: '/admin/reports/active-garages', icon: CheckCircle2 },
+      { label: 'Today Registered Garages', to: '/admin/reports/today-garages', icon: UserPlus },
     ],
   },
 ]

@@ -22,7 +22,7 @@ import {
   SortBar,
 } from '@/components/common'
 import type { Column, FilterCardTone, SortBarField, SortOrder } from '@/components/common'
-import { Badge, EmptyState, ErrorState, LoadingState, Select, WhatsappIcon } from '@/components/ui'
+import { Badge, EmptyState, ErrorState, LoadingState, Select } from '@/components/ui'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { adminService } from '@/services/adminService'
 import { ApiError } from '@/services/httpClient'
@@ -44,15 +44,11 @@ import type { ReportFormat } from '@/lib/report'
 import { ExportButtons } from '@/components/common/ExportButtons'
 import type { ExportColumn } from '@/lib/excel'
 import { formatCount } from '@/lib/dashboard'
-import { cn, formatDate } from '@/lib/utils'
-import {
-  SUBSCRIPTION_REMINDER_LABELS,
-  openWhatsapp,
-  subscriptionReminderKind,
-  subscriptionReminderMessage,
-  toWhatsappNumber,
-  whatsappLink,
-} from '@/lib/whatsapp'
+import { formatDate } from '@/lib/utils'
+import { WhatsappTemplateButton } from '@/components/admin/WhatsappTemplateButton'
+import { OpenGaragePanelButton } from '@/components/admin/OpenGaragePanelButton'
+import { RegisteredDateRange, registeredRangeLabel } from '@/components/admin/RegisteredDateRange'
+import { GARAGES_PAGE_TEMPLATES } from '@/lib/adminWhatsappTemplates'
 import type { Pagination } from '@/types/auth'
 import type {
   GarageReportData,
@@ -86,6 +82,7 @@ const EXPORT_COLUMNS: ExportColumn<GarageReportRow>[] = [
     align: 'center',
     width: 15,
   },
+  { header: 'Total Jobs', value: ({ garage }) => garage.totalJobs, align: 'right', width: 11 },
   { header: 'Plan', value: ({ subscription }) => planLabel(subscription.plan), width: 14 },
   // Written as a number, so the sheet can sort and total the column.
   { header: 'Plan Price', value: ({ subscription }) => Number(subscription.price) || 0, align: 'right', width: 12 },
@@ -149,48 +146,6 @@ const STATE_CARDS: {
   { value: 'expired', label: 'Expired', icon: XCircle, tone: 'danger', count: 'expired' },
 ]
 
-/**
- * Opens WhatsApp with the subscription message for this garage's status —
- * free trial, expiring soon or expired — written and addressed, for the admin
- * to read and send. Nothing is rendered for a live paid plan that is not close
- * to its end, or a number WhatsApp could not open a chat with.
- */
-function SubscriptionWhatsappButton({ row, wide = false }: { row: GarageReportRow; wide?: boolean }) {
-  const { garage, subscription } = row
-  const kind = subscriptionReminderKind(subscription)
-  const number = toWhatsappNumber(garage.mobileNumber)
-  if (!kind || !number) return null
-
-  const label = `Send ${garage.ownerName} a ${SUBSCRIPTION_REMINDER_LABELS[kind]} on WhatsApp`
-  const send = () =>
-    openWhatsapp(
-      whatsappLink(
-        number,
-        subscriptionReminderMessage({
-          ownerName: garage.ownerName,
-          garageName: garage.garageName,
-          subscription,
-        }),
-      ),
-    )
-
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={send}
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center gap-2 bg-[#25D366] text-white shadow-md shadow-[#25D366]/30 transition-all duration-200 hover:bg-[#1ebe5b] hover:shadow-lg hover:shadow-[#25D366]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/30',
-        wide ? 'h-9 w-full rounded-lg text-sm font-semibold' : 'h-8 w-8 rounded-full hover:scale-110',
-      )}
-    >
-      <WhatsappIcon className="h-4 w-4" />
-      {wide && <span>Send {SUBSCRIPTION_REMINDER_LABELS[kind]}</span>}
-    </button>
-  )
-}
-
 /** Newest registration first — the API's own default. */
 const DEFAULT_SORT: SortState = { field: 'createdAt', order: 'desc' }
 
@@ -233,6 +188,8 @@ export function AdminGarages() {
   const [pagination, setPagination] = useState<Pagination | null>(null)
   const [page, setPage] = useState(1)
   const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE)
+  // When the garage registered — From / To, both days included.
+  const [registered, setRegistered] = useState({ fromDate: '', toDate: '' })
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -243,7 +200,7 @@ export function AdminGarages() {
 
   // Any change to what is being asked for starts from page one. Resetting
   // during the render that changes it keeps the stale page from being fetched.
-  const queryKey = `${search}|${state}|${plan}|${status}|${limit}|${sort.field}:${sort.order}`
+  const queryKey = `${registered.fromDate}~${registered.toDate}|${search}|${state}|${plan}|${status}|${limit}|${sort.field}:${sort.order}`
   const [lastQueryKey, setLastQueryKey] = useState(queryKey)
   if (lastQueryKey !== queryKey) {
     setLastQueryKey(queryKey)
@@ -260,6 +217,8 @@ export function AdminGarages() {
       const stateParams = STATE_FILTERS.find((f) => f.value === state)?.params ?? {}
 
       const data = await adminService.listGarageReport({
+        ...(registered.fromDate ? { fromDate: registered.fromDate } : {}),
+        ...(registered.toDate ? { toDate: registered.toDate } : {}),
         page,
         limit,
         sortBy: sort.field,
@@ -284,7 +243,7 @@ export function AdminGarages() {
     } finally {
       if (requestId === latestRequest.current) setLoading(false)
     }
-  }, [search, state, plan, status, page, limit, sort])
+  }, [registered, search, state, plan, status, page, limit, sort])
 
   useEffect(() => {
     void fetchPage()
@@ -298,7 +257,12 @@ export function AdminGarages() {
         : { field: sortKey as GarageReportSortBy, order: 'asc' },
     )
 
-  const narrowed = Boolean(search) || state !== 'all' || Boolean(plan) || Boolean(status)
+  const narrowed =
+    Boolean(search) ||
+    state !== 'all' ||
+    Boolean(plan) ||
+    Boolean(status) ||
+    Boolean(registered.fromDate || registered.toDate)
 
   /** What the pills and dropdowns are set to, written into the sheet's header. */
   const filterSummary = [
@@ -327,6 +291,7 @@ export function AdminGarages() {
         meta: [
           { label: 'Search', value: search || 'All garages' },
           { label: 'Filters', value: filterSummary || 'None' },
+          { label: 'Registered', value: registeredRangeLabel(registered.fromDate, registered.toDate) || 'Any date' },
           { label: 'Sorted By', value: sortLabel(sort) },
         ],
       },
@@ -424,10 +389,20 @@ export function AdminGarages() {
       },
     },
     {
+      header: 'Total Jobs',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      accessor: ({ garage }) => (
+        <span className={garage.totalJobs > 0 ? 'font-semibold text-slate-900' : 'text-slate-400'}>
+          {formatCount(garage.totalJobs)}
+        </span>
+      ),
+    },
+    {
       header: 'Message',
       align: 'center',
       className: 'w-[4.5rem]',
-      accessor: (row) => <SubscriptionWhatsappButton row={row} />,
+      accessor: (row) => <WhatsappTemplateButton row={row} templates={GARAGES_PAGE_TEMPLATES} />,
     },
     {
       header: 'Job Cards',
@@ -448,6 +423,12 @@ export function AdminGarages() {
           <span className="hidden 2xl:inline">Details</span>
         </ActionButton>
       ),
+    },
+    {
+      header: 'Panel',
+      align: 'center',
+      className: 'w-[4.5rem] 2xl:w-[6.5rem]',
+      accessor: ({ garage }) => <OpenGaragePanelButton garage={garage} />,
     },
   ]
 
@@ -476,6 +457,13 @@ export function AdminGarages() {
           />
         ))}
       </div>
+
+      <RegisteredDateRange
+        className="mb-3 sm:max-w-md"
+        fromDate={registered.fromDate}
+        toDate={registered.toDate}
+        onChange={setRegistered}
+      />
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row">
         <SearchInput
@@ -598,8 +586,12 @@ export function AdminGarages() {
                     </span>
                   </div>
 
+                  <p className="mt-2 text-sm text-slate-600">
+                    Total jobs: <span className="font-semibold text-slate-900">{formatCount(row.garage.totalJobs)}</span>
+                  </p>
+
                   <div className="mt-3">
-                    <SubscriptionWhatsappButton row={row} wide />
+                    <WhatsappTemplateButton row={row} templates={GARAGES_PAGE_TEMPLATES} wide />
                   </div>
 
                   <ActionButton
@@ -611,6 +603,9 @@ export function AdminGarages() {
                   >
                     Job Cards Details
                   </ActionButton>
+                  <div className="mt-2 flex">
+                    <OpenGaragePanelButton garage={row.garage} wide />
+                  </div>
                 </div>
               )
             }}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -15,9 +16,11 @@ interface AppShellProps {
   brand: string
   /** Which account the shell is signed in as (default: the garage owner). */
   variant?: ShellVariant
+  /** A notice pinned above the page, e.g. the admin-view bar. */
+  banner?: ReactNode
 }
 
-export function AppShell({ nav, brand, variant = 'owner' }: AppShellProps) {
+export function AppShell({ nav, brand, variant = 'owner', banner }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
@@ -38,6 +41,7 @@ export function AppShell({ nav, brand, variant = 'owner' }: AppShellProps) {
     <div className="min-h-screen bg-slate-50">
       <NetworkBanner />
       <UpdateBanner />
+      {banner}
 
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-slate-200 bg-white lg:block print:hidden">

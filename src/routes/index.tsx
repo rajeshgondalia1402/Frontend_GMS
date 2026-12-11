@@ -50,6 +50,8 @@ import { AdminGarageJobCards } from '@/pages/admin/AdminGarageJobCards'
 import { AdminPlans } from '@/pages/admin/AdminPlans'
 import { AdminPayments } from '@/pages/admin/AdminPayments'
 import { AdminReports } from '@/pages/admin/AdminReports'
+import { AdminTodayGarages } from '@/pages/admin/AdminTodayGarages'
+import { AdminOpenGarage } from '@/pages/admin/AdminOpenGarage'
 
 import { NotFound } from '@/pages/NotFound'
 
@@ -165,6 +167,7 @@ export const router = createBrowserRouter([
           // The Reports menu is a group; its own path opens the first report.
           { path: 'reports', element: <Navigate to="/admin/reports/active-garages" replace /> },
           { path: 'reports/active-garages', element: <AdminReports /> },
+          { path: 'reports/today-garages', element: <AdminTodayGarages /> },
         ],
       },
 
@@ -175,6 +178,11 @@ export const router = createBrowserRouter([
       {
         path: '/admin/garages/:garageId/job-cards',
         element: <AdminGarageJobCards />,
+      },
+      // Opens the garage's own panel in admin view (new tab, view only).
+      {
+        path: '/admin/garages/:garageId/open',
+        element: <AdminOpenGarage />,
       },
     ],
   },

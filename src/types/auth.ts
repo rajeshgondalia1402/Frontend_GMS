@@ -96,6 +96,11 @@ export interface AuthSession {
   subscription: AuthSubscription | null
   /** Missing on sessions stored before the billing flow existed. */
   access?: AuthAccess | null
+  /**
+   * Set when a platform admin opened this garage's panel from the admin panel.
+   * The API keeps such a session read-only and it lasts 2 hours.
+   */
+  viewedByAdmin?: boolean
 }
 
 /** The fuller profile returned by `GET /api/auth/me` (adds garage details). */
@@ -111,6 +116,23 @@ export interface ProfileData {
   user: ProfileUser
   subscription: AuthSubscription | null
   access?: AuthAccess
+}
+
+/**
+ * `PATCH /api/auth/me` — only the fields sent change. `''` or `null` clears
+ * email, address and GST; `logo` is a small image data URL or `null` to
+ * remove it. The mobile number is the login and cannot be changed.
+ */
+export interface UpdateProfilePayload {
+  garageName?: string
+  ownerName?: string
+  city?: string
+  workingDays?: string
+  workingHours?: string
+  email?: string | null
+  address?: string | null
+  gstNo?: string | null
+  logo?: string | null
 }
 
 /** One entry of the `errors` array on a 400 "Validation failed." response. */
