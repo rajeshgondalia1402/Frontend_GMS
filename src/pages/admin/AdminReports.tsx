@@ -22,6 +22,10 @@ import {
   periodPaymentText,
 } from '@/lib/adminReport'
 import { PeriodPaymentCell } from '@/components/admin/PeriodPaymentCell'
+import { WhatsappTemplateButton } from '@/components/admin/WhatsappTemplateButton'
+import { OpenGaragePanelButton } from '@/components/admin/OpenGaragePanelButton'
+import { RegisteredDateRange, registeredRangeLabel } from '@/components/admin/RegisteredDateRange'
+import { ACTIVE_GARAGES_TEMPLATES } from '@/lib/adminWhatsappTemplates'
 import { formatCount } from '@/lib/dashboard'
 import { downloadReport } from '@/lib/report'
 import type { ReportFormat } from '@/lib/report'
@@ -80,6 +84,7 @@ const EXPORT_COLUMNS: ExportColumn<GarageReportRow>[] = [
   { header: 'Mobile Number', value: ({ garage }) => garage.mobileNumber, align: 'left', width: 16 },
   { header: 'Email', value: ({ garage }) => garage.email, width: 26 },
   { header: 'City', value: ({ garage }) => garage.city, width: 16 },
+  { header: 'Total Jobs', value: ({ garage }) => garage.totalJobs, align: 'right', width: 11 },
   { header: 'Plan', value: ({ subscription }) => planLabel(subscription.plan), width: 14 },
   { header: 'Plan Price', value: ({ subscription }) => Number(subscription.price) || 0, align: 'right', width: 12 },
   { header: 'Payment', value: ({ subscription }) => periodPaymentText(subscription), width: 34 },
@@ -131,6 +136,8 @@ export function AdminReports() {
   const [report, setReport] = useState<ActiveGaragesReport | null>(null)
   const [page, setPage] = useState(1)
   const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE)
+  // When the garage registered — From / To, both days included.
+  const [registered, setRegistered] = useState({ fromDate: '', toDate: '' })
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -139,7 +146,7 @@ export function AdminReports() {
   const latestRequest = useRef(0)
 
   // A new search, plan, size or order starts from page one.
-  const queryKey = `${search}|${plan}|${limit}|${sort.field}:${sort.order}`
+  const queryKey = `${registered.fromDate}~${registered.toDate}|${search}|${plan}|${limit}|${sort.field}:${sort.order}`
   const [lastQueryKey, setLastQueryKey] = useState(queryKey)
   if (lastQueryKey !== queryKey) {
     setLastQueryKey(queryKey)
@@ -153,6 +160,8 @@ export function AdminReports() {
 
     try {
       const data = await adminService.listActiveGarages({
+        ...(registered.fromDate ? { fromDate: registered.fromDate } : {}),
+        ...(registered.toDate ? { toDate: registered.toDate } : {}),
         page,
         limit,
         sortBy: sort.field,
@@ -169,7 +178,7 @@ export function AdminReports() {
     } finally {
       if (requestId === latestRequest.current) setLoading(false)
     }
-  }, [search, plan, page, limit, sort])
+  }, [registered, search, plan, page, limit, sort])
 
   useEffect(() => {
     void fetchPage()
@@ -185,7 +194,7 @@ export function AdminReports() {
   const rows = report?.garages ?? []
   const pagination: Pagination | null = report?.pagination ?? null
   const counts = report?.counts
-  const narrowed = Boolean(search) || Boolean(plan)
+  const narrowed = Boolean(search) || Boolean(plan) || Boolean(registered.fromDate || registered.toDate)
 
   const exportList = (format: ReportFormat) =>
     downloadReport(
@@ -199,6 +208,7 @@ export function AdminReports() {
         meta: [
           { label: 'Search', value: search || 'All garages' },
           { label: 'Plan', value: PLAN_FILTERS.find((filter) => filter.value === plan)?.label ?? 'All active' },
+          { label: 'Registered', value: registeredRangeLabel(registered.fromDate, registered.toDate) || 'Any date' },
         ],
       },
       EXPORT_COLUMNS,
@@ -267,6 +277,28 @@ export function AdminReports() {
       sortKey: 'createdAt',
       className: 'hidden whitespace-nowrap xl:table-cell',
       accessor: ({ garage }) => formatDate(garage.registeredAt),
+    },
+    {
+      header: 'Total Jobs',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      accessor: ({ garage }) => (
+        <span className={garage.totalJobs > 0 ? 'font-semibold text-slate-900' : 'text-slate-400'}>
+          {formatCount(garage.totalJobs)}
+        </span>
+      ),
+    },
+    {
+      header: 'Message',
+      align: 'center',
+      className: 'w-[4.5rem]',
+      accessor: (row) => <WhatsappTemplateButton row={row} templates={ACTIVE_GARAGES_TEMPLATES} />,
+    },
+    {
+      header: 'Panel',
+      align: 'center',
+      className: 'w-[4.5rem] 2xl:w-[6.5rem]',
+      accessor: ({ garage }) => <OpenGaragePanelButton garage={garage} />,
     },
   ]
 
@@ -342,6 +374,13 @@ export function AdminReports() {
         </div>
       )}
 
+      <RegisteredDateRange
+        className="mb-3 sm:max-w-md"
+        fromDate={registered.fromDate}
+        toDate={registered.toDate}
+        onChange={setRegistered}
+      />
+
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
         <SearchInput
           value={query}
@@ -374,7 +413,7 @@ export function AdminReports() {
           icon={CheckCircle2}
           title="No active garages found"
           description={
-            narrowed ? 'Try a different search or plan.' : 'No garage is live on a subscription.'
+            narrowed ? 'Try a different search, plan or registered date.' : 'No garage is live on a subscription.'
           }
         />
       ) : (
@@ -386,7 +425,9 @@ export function AdminReports() {
             sortBy={sort.field}
             sortOrder={sort.order}
             onSort={handleSort}
-            renderCard={({ garage, subscription }) => (
+            renderCard={(row) => {
+              const { garage, subscription } = row
+              return (
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -423,8 +464,20 @@ export function AdminReports() {
                     {daysLeftLabel(subscription)}
                   </span>
                 </div>
+
+                <p className="mt-2 text-sm text-slate-600">
+                  Total jobs: <span className="font-semibold text-slate-900">{formatCount(garage.totalJobs)}</span>
+                </p>
+
+                <div className="mt-3 space-y-2">
+                  <WhatsappTemplateButton row={row} templates={ACTIVE_GARAGES_TEMPLATES} wide />
+                  <div className="flex">
+                    <OpenGaragePanelButton garage={garage} wide />
+                  </div>
+                </div>
               </div>
-            )}
+              )
+            }}
           />
 
           {pagination && (

@@ -32,6 +32,7 @@ import {
   customerWhatsappNumber,
   openWhatsapp,
   paymentReceiptMessage,
+  startWhatsapp,
   whatsappLink,
 } from '@/lib/whatsapp'
 import { cn } from '@/lib/utils'
@@ -178,8 +179,9 @@ function CollectPaymentBody({
     }
 
     const sendWhatsapp = Boolean(whatsappNumber) && notify
-    // Opened on the click itself — a tab opened after the save would be blocked as a pop-up.
-    const tab = sendWhatsapp ? window.open('about:blank', '_blank') : null
+    // Claimed on the click itself — WhatsApp opened only after the save would
+    // be blocked as a pop-up. On a phone this opens the app, not a blank tab.
+    const whatsapp = startWhatsapp(sendWhatsapp)
 
     setSaving(true)
     setFormError(null)
@@ -196,10 +198,7 @@ function CollectPaymentBody({
 
       settle(result.jobCard)
       const link = receiptLink(result.payment, result.jobCard)
-      if (tab) {
-        if (link) tab.location.href = link
-        else tab.close()
-      }
+      whatsapp.send(link)
 
       const done = result.jobCard.remainingAmount <= 0
       const msg = editing
@@ -209,7 +208,7 @@ function CollectPaymentBody({
       toast(done ? 'Fully paid — job card marked Delivered' : msg, 'success')
       setEditing(null)
     } catch (cause) {
-      tab?.close()
+      whatsapp.cancel()
       const fresh = paymentBalanceFromError(cause)
       if (fresh) applyMoney(fresh)
       setFormError(

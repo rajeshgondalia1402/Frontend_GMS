@@ -3,6 +3,7 @@ import { IndianRupee, Wallet } from 'lucide-react'
 import { Button, Checkbox, Input, Modal, Textarea, WhatsappIcon } from '@/components/ui'
 import { formatMoney } from '@/lib/jobCard'
 import { parseAmountInput, toAmountInputValue } from '@/lib/payment'
+import { startWhatsapp } from '@/lib/whatsapp'
 import { PaymentMethodPicker } from './PaymentMethodPicker'
 import type { PaymentMethod, PaymentRecord } from '@/types/payment'
 
@@ -111,10 +112,10 @@ export function PaymentModal({
     setSaving(true)
 
     // Claimed on the click itself. A tab opened after the save has come back
-    // is a pop-up as far as the browser is concerned and gets blocked, so a
-    // blank one is taken here and pointed at WhatsApp once there is a receipt
-    // to send.
-    const tab = sendWhatsapp ? window.open('about:blank', '_blank') : null
+    // is a pop-up as far as the browser is concerned and gets blocked, so it
+    // is claimed here and pointed at WhatsApp once there is a receipt to send.
+    // On a phone no tab is opened: the WhatsApp app is launched instead.
+    const whatsapp = startWhatsapp(sendWhatsapp)
 
     const result = await onSubmit({
       amount: parseAmountInput(amount),
@@ -125,16 +126,13 @@ export function PaymentModal({
     // A refusal keeps the modal open with what was typed still in it, so the
     // amount can be corrected rather than entered again from scratch.
     if (result.error) {
-      tab?.close()
+      whatsapp.cancel()
       setError(result.error)
       setSaving(false)
       return
     }
 
-    if (tab) {
-      if (result.whatsappLink) tab.location.href = result.whatsappLink
-      else tab.close()
-    }
+    whatsapp.send(result.whatsappLink)
 
     onClose()
   }

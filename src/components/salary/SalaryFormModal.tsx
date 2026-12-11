@@ -13,7 +13,8 @@ import {
   salarySlipLink,
   todayValue,
 } from '@/lib/salary'
-import { toWhatsappNumber } from '@/lib/whatsapp'
+import { startWhatsapp, toWhatsappNumber } from '@/lib/whatsapp'
+import type { WhatsappLauncher } from '@/lib/whatsapp'
 import type { SalaryPaymentMode, SalaryPayload, SalaryRecord } from '@/types/salary'
 
 interface SalaryFormValues {
@@ -134,14 +135,15 @@ export function SalaryFormModal({ open, onClose, salary, onSaved }: SalaryFormMo
     if (open) setSendSlip(!salary)
   }, [open, salary])
 
-  // A tab opened after the save comes back is a blocked pop-up, so a blank
-  // one is claimed on the click itself and pointed at WhatsApp afterwards.
-  const slipTab = useRef<Window | null>(null)
+  // WhatsApp opened after the save comes back is a blocked pop-up, so it is
+  // claimed on the click itself and sent the slip afterwards. On a phone that
+  // launches the app, with no blank tab left behind.
+  const slipWhatsapp = useRef<WhatsappLauncher | null>(null)
   const submitClick = () => {
-    slipTab.current = slipNumber && sendSlip ? window.open('about:blank', '_blank') : null
+    slipWhatsapp.current = slipNumber && sendSlip ? startWhatsapp() : null
     void handleSubmit(onSubmit, () => {
-      slipTab.current?.close()
-      slipTab.current = null
+      slipWhatsapp.current?.cancel()
+      slipWhatsapp.current = null
     })()
   }
 
@@ -159,17 +161,13 @@ export function SalaryFormModal({ open, onClose, salary, onSaved }: SalaryFormMo
         : await salaryService.createSalary(toPayload(values))
       onSaved(saved)
       toast(salary ? 'Salary record updated' : 'Salary record added', 'success')
-      const tab = slipTab.current
-      slipTab.current = null
-      if (tab) {
-        const link = salarySlipLink(saved, user)
-        if (link) tab.location.href = link
-        else tab.close()
-      }
+      const whatsapp = slipWhatsapp.current
+      slipWhatsapp.current = null
+      whatsapp?.send(salarySlipLink(saved, user))
       onClose()
     } catch (err) {
-      slipTab.current?.close()
-      slipTab.current = null
+      slipWhatsapp.current?.cancel()
+      slipWhatsapp.current = null
       setSaving(false)
       if (!(err instanceof ApiError)) {
         setError('Could not save the salary record. Please try again.')
