@@ -25,7 +25,7 @@ import { PeriodPaymentCell } from '@/components/admin/PeriodPaymentCell'
 import { WhatsappTemplateButton } from '@/components/admin/WhatsappTemplateButton'
 import { OpenGaragePanelButton } from '@/components/admin/OpenGaragePanelButton'
 import { RegisteredDateRange, registeredRangeLabel } from '@/components/admin/RegisteredDateRange'
-import { ACTIVE_GARAGES_TEMPLATES } from '@/lib/adminWhatsappTemplates'
+import { activeGarageTemplates } from '@/lib/adminWhatsappTemplates'
 import { formatCount } from '@/lib/dashboard'
 import { downloadReport } from '@/lib/report'
 import type { ReportFormat } from '@/lib/report'
@@ -292,7 +292,7 @@ export function AdminReports() {
       header: 'Message',
       align: 'center',
       className: 'w-[4.5rem]',
-      accessor: (row) => <WhatsappTemplateButton row={row} templates={ACTIVE_GARAGES_TEMPLATES} />,
+      accessor: (row) => <WhatsappTemplateButton row={row} templates={activeGarageTemplates(row)} />,
     },
     {
       header: 'Panel',
@@ -470,7 +470,7 @@ export function AdminReports() {
                 </p>
 
                 <div className="mt-3 space-y-2">
-                  <WhatsappTemplateButton row={row} templates={ACTIVE_GARAGES_TEMPLATES} wide />
+                  <WhatsappTemplateButton row={row} templates={activeGarageTemplates(row)} wide />
                   <div className="flex">
                     <OpenGaragePanelButton garage={garage} wide />
                   </div>
