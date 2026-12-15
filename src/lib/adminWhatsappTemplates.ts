@@ -1,3 +1,4 @@
+import { CONTACT_PHONE_DISPLAY } from '@/lib/publicContact'
 import { formatDayMonthYear } from '@/lib/utils'
 import type { GarageReportRow } from '@/types/admin'
 
@@ -13,6 +14,7 @@ export type AdminWhatsappTemplateKey =
   | 'welcome'
   | 'renewal'
   | 'trialFeedback'
+  | 'lowJobCards'
   | 'expiringSoon'
   | 'expired'
 
@@ -30,6 +32,19 @@ export const ACTIVE_GARAGES_TEMPLATES: AdminWhatsappTemplateKey[] = [
   'renewal',
   'trialFeedback',
 ]
+
+/** A garage with fewer job cards than this is offered the usage follow-up. */
+export const LOW_JOB_CARDS_BELOW = 10
+
+/**
+ * What the Active Garages report offers one garage: the usual three, plus the
+ * usage follow-up only while the garage has made fewer than 10 job cards.
+ */
+export function activeGarageTemplates(row: GarageReportRow): AdminWhatsappTemplateKey[] {
+  return row.garage.totalJobs < LOW_JOB_CARDS_BELOW
+    ? [...ACTIVE_GARAGES_TEMPLATES, 'lowJobCards']
+    : ACTIVE_GARAGES_TEMPLATES
+}
 
 /** A garage registered within this many days still gets the welcome by default. */
 const NEW_GARAGE_DAYS = 3
@@ -63,6 +78,12 @@ export const ADMIN_WHATSAPP_TEMPLATES: Record<AdminWhatsappTemplateKey, Template
     hint: 'Ask how the free trial is going',
     unavailable: ({ subscription }) =>
       subscription.plan === 'FREE_TRIAL' ? null : 'Only for a free trial',
+  },
+  lowJobCards: {
+    label: 'Low job cards',
+    hint: `Fewer than ${LOW_JOB_CARDS_BELOW} job cards: offer help to get started`,
+    unavailable: ({ garage }) =>
+      garage.totalJobs < LOW_JOB_CARDS_BELOW ? null : `Already has ${garage.totalJobs} job cards`,
   },
   expiringSoon: {
     label: 'Expiring soon',
@@ -170,6 +191,18 @@ function daysLeftText(days: number, lang: WhatsappLanguage): string {
   return days <= 0 ? 'આજે પૂરો થાય છે' : `${days} દિવસ બાકી`
 }
 
+/** Calendar days from `value` to today, or 0 when it is today or unreadable. */
+function daysSince(value: string): number {
+  const from = new Date(value)
+  if (Number.isNaN(from.getTime())) return 0
+  const now = new Date()
+  const days =
+    (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
+      Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) /
+    DAY_MS
+  return Math.max(0, days)
+}
+
 /** The message body for one template in one language. */
 export function adminWhatsappMessage(
   key: AdminWhatsappTemplateKey,
@@ -229,6 +262,44 @@ export function adminWhatsappMessage(
       }
       lines.push('', ...linkLines(['login', 'plans'], lang))
       break
+
+    case 'lowJobCards': {
+      const jobs = garage.totalJobs
+      const since = garage.registeredAt ? bold(dateText(garage.registeredAt, lang)) : ''
+      const days = garage.registeredAt ? daysSince(garage.registeredAt) : 0
+      const phone = bold(CONTACT_PHONE_DISPLAY)
+      if (en) {
+        const period = days > 0 ? ` (${days} ${days === 1 ? 'day' : 'days'})` : ''
+        lines.push(
+          since
+            ? `${name} has been active on ${bold('GaragePilot')} since ${since}${period}.`
+            : `${name} is active on ${bold('GaragePilot')}.`,
+        )
+        lines.push(
+          jobs === 0
+            ? 'We noticed that you have not created any job card yet.'
+            : `We noticed that you have created only ${bold(`${jobs} job ${jobs === 1 ? 'card' : 'cards'}`)} so far.`,
+        )
+        lines.push('', 'Please use our web application for your daily work to keep every vehicle, bill and payment in one place.')
+        lines.push('', `If you have any question or need help, please message the GaragePilot team: ${phone}`)
+      } else {
+        const period = days > 0 ? ` (${days} દિવસ)` : ''
+        lines.push(
+          since
+            ? `${name} તારીખ ${since} થી${period} ${bold('GaragePilot')} પર સક્રિય છે.`
+            : `${name} ${bold('GaragePilot')} પર સક્રિય છે.`,
+        )
+        lines.push(
+          jobs === 0
+            ? 'અમે જોયું કે આપે હજુ સુધી એક પણ જોબ કાર્ડ બનાવ્યું નથી.'
+            : `અમે જોયું કે આપે અત્યાર સુધી માત્ર ${bold(`${jobs} જોબ કાર્ડ`)} ${jobs === 1 ? 'બનાવ્યું' : 'બનાવ્યાં'} છે.`,
+        )
+        lines.push('', 'દરેક વાહન, બિલ અને પેમેન્ટની માહિતી એક જ જગ્યાએ રાખવા રોજના કામમાં અમારી વેબ એપ્લિકેશનનો ઉપયોગ કરવા વિનંતી.')
+        lines.push('', `કોઈ પ્રશ્ન હોય કે મદદ જોઈએ, તો GaragePilot ટીમને મેસેજ કરો: ${phone}`)
+      }
+      lines.push('', ...linkLines(['login', 'guide'], lang))
+      break
+    }
 
     case 'expiringSoon':
       if (en) {
