@@ -8,6 +8,8 @@ import {
   FileText,
   IndianRupee,
   LayoutDashboard,
+  Quote,
+  Star,
   Store,
   Wrench,
 } from 'lucide-react'
@@ -15,29 +17,55 @@ import { Button } from '@/components/ui'
 import {
   BillPreview,
   ContactCards,
+  CountUp,
+  ExpenseDemo,
   CtaBand,
   DashboardPreview,
   FaqList,
   FeatureCard,
   HeroBackdrop,
   PricingCards,
+  Reveal,
+  RotatingWord,
   Section,
   SectionHeading,
+  StepsShowcase,
+  TaskPicker,
 } from '@/components/public'
 import type { FaqItem } from '@/components/public'
 import { useAuth } from '@/context/AuthContext'
 import { usePageMeta } from '@/hooks/usePageMeta'
-import { benefits, features, homeFeatures, howItWorks } from '@/lib/publicContent'
+import { ACTIVE_GARAGES, benefits, customerReviews, features, homeFeatures, howItWorks } from '@/lib/publicContent'
 import { MONTHLY_PRICE, YEARLY_PRICE, YEARLY_SAVING } from '@/lib/publicPlans'
 import { cn, formatCurrency } from '@/lib/utils'
 
 /** Product facts for the strip under the hero — each one true of the app today. */
 const stats = [
-  { value: '₹0', label: 'for the first month' },
-  { value: formatCurrency(MONTHLY_PRICE), label: 'a month after that' },
-  { value: String(features.length), label: 'modules live in the app' },
-  { value: '0', label: 'things to install' },
+  { prefix: '', count: parseInt(ACTIVE_GARAGES, 10), suffix: ACTIVE_GARAGES.replace(/^\d+/, ''), label: 'garages already use it' },
+  { prefix: '', count: features.length, suffix: '', label: 'modules live in the app' },
+  { prefix: '₹', count: 0, suffix: '', label: 'for the first month' },
+  { prefix: '₹', count: MONTHLY_PRICE, suffix: '', label: 'a month after that' },
 ]
+
+/** The words the hero headline cycles through. */
+const heroWords = ['at full speed.', 'without paperwork.', 'with real profit.', 'from your phone.']
+
+/** What the Garage Expenses highlight lists. */
+const expensePoints = [
+  'Pick what it was for, type the amount — saved',
+  'Staff salaries counted in from the salary register',
+  'Profit for 7 days, 30 days, 3 months, 6 months or a year',
+  'Search, filter and download as Excel or PDF',
+]
+
+/** Initials for the review cards. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('')
 
 /** The kinds of workshop the app is laid out for. */
 const workshops = [
@@ -125,7 +153,7 @@ export function Home() {
   usePageMeta({
     title: 'GaragePilot — Garage Management Software for Workshops in India',
     description:
-      'Run your garage on one app: customers and vehicles, job cards, part payments and receipts, invoice PDFs, used car sales, staff and live revenue reports. Free for 1 month, then ₹149/month.',
+      'Run your garage on one app: customers and vehicles, job cards, part payments and receipts, invoice PDFs, used car sales, staff, garage expenses and live profit reports. Free for 1 month, then ₹149/month.',
   })
 
   const { isAuthenticated, initializing } = useAuth()
@@ -142,26 +170,27 @@ export function Home() {
         <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-12 sm:px-6 sm:pb-28 sm:pt-16 lg:pb-32 lg:pt-20">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
             <div className="text-center lg:text-left">
-              <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-white/5 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-300 backdrop-blur">
+              <p className="animate-hero-in inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-white/5 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-300 backdrop-blur">
                 <Wrench aria-hidden="true" className="h-3.5 w-3.5" />
                 Smart Garage Management
               </p>
 
               <h1
                 id="hero-title"
-                className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl"
+                className="animate-hero-in mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight [animation-delay:120ms] sm:text-5xl lg:text-6xl"
               >
-                Run your garage <span className="text-brand-flame">at full speed.</span>
+                Run your garage{' '}
+                <RotatingWord words={heroWords} className="text-brand-flame block min-h-[1.1em]" />
               </h1>
 
-              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-blue-100/80 sm:text-lg lg:mx-0">
-                Customers, vehicles, job cards, part payments, invoices, used car sales and staff —
-                in one app that tells you what came in today, what is still on the ramp and what is
-                still owed.
+              <p className="animate-hero-in mx-auto mt-5 max-w-xl text-base leading-relaxed text-blue-100/80 [animation-delay:240ms] sm:text-lg lg:mx-0">
+                Customers, vehicles, job cards, part payments, invoices, used car sales, staff and
+                garage expenses — in one app that tells you what came in today, what is still on the
+                ramp, what is still owed and what you really made.
               </p>
 
               {!initializing && (
-                <div className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
+                <div className="animate-hero-in mx-auto mt-8 flex max-w-md flex-col gap-3 [animation-delay:360ms] sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
                   {isAuthenticated ? (
                     <Link to="/app">
                       <Button
@@ -198,7 +227,7 @@ export function Home() {
                 </div>
               )}
 
-              <ul className="mt-8 flex flex-col items-center gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-5 lg:justify-start">
+              <ul className="animate-hero-in mt-8 flex flex-col items-center gap-2.5 [animation-delay:480ms] sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-5 lg:justify-start">
                 {heroPoints.map((point) => (
                   <li key={point} className="flex items-center gap-2 text-sm text-blue-100/90">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/20">
@@ -208,9 +237,30 @@ export function Home() {
                   </li>
                 ))}
               </ul>
+
+              {/* Social proof: how many garages already run on it. */}
+              <div className="animate-hero-in mx-auto mt-7 inline-flex items-center gap-3 rounded-2xl [animation-delay:600ms] border border-white/15 bg-white/5 px-4 py-2.5 backdrop-blur lg:mx-0">
+                <div aria-hidden="true" className="flex -space-x-2">
+                  {['bg-amber-400', 'bg-emerald-400', 'bg-sky-400', 'bg-rose-400'].map((tone, index) => (
+                    <span
+                      key={tone}
+                      className={cn(
+                        'flex h-8 w-8 items-center justify-center rounded-full border-2 border-brand-navy text-primary-950',
+                        tone,
+                      )}
+                    >
+                      {index === 3 ? <span className="text-[10px] font-extrabold">{ACTIVE_GARAGES}</span> : <Wrench className="h-3.5 w-3.5" />}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-left text-sm leading-tight text-blue-100/90">
+                  <span className="block font-bold text-white">{ACTIVE_GARAGES} garages</span>
+                  run their workshop on GaragePilot
+                </p>
+              </div>
             </div>
 
-            <div className="relative mx-auto w-full max-w-xl sm:mb-12 sm:mt-6 lg:mt-0 lg:max-w-none">
+            <div className="animate-hero-in relative mx-auto w-full max-w-xl [animation-delay:300ms] sm:mb-12 sm:mt-6 lg:mt-0 lg:max-w-none">
               <div className="animate-float">
                 <DashboardPreview />
               </div>
@@ -225,7 +275,9 @@ export function Home() {
                   <IndianRupee className="h-4 w-4" />
                 </span>
                 <span className="text-left">
-                  <span className="block text-[11px] text-slate-500">Payment received</span>
+                  <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> Payment received
+                  </span>
                   <span className="block text-sm font-bold">₹7,400 · UPI</span>
                 </span>
               </div>
@@ -256,7 +308,7 @@ export function Home() {
               <div
                 key={stat.label}
                 className={cn(
-                  'flex flex-col-reverse items-center justify-center px-3 py-5 text-center sm:py-6',
+                  'flex flex-col-reverse items-center justify-center px-3 py-5 text-center transition-colors duration-300 hover:bg-primary-50/60 sm:py-6',
                   index % 2 === 1 && 'border-l border-slate-100',
                   index >= 2 && 'border-t border-slate-100 lg:border-t-0',
                   index === 2 && 'lg:border-l',
@@ -264,7 +316,9 @@ export function Home() {
               >
                 <dt className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">{stat.label}</dt>
                 <dd className="text-brand-flame text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  {stat.value}
+                  {stat.prefix}
+                  <CountUp value={stat.count} />
+                  {stat.suffix}
                 </dd>
               </div>
             ))}
@@ -279,18 +333,37 @@ export function Home() {
             Built for every kind of workshop
           </p>
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:justify-center">
-            {workshops.map((item) => (
-              <li
+            {workshops.map((item, index) => (
+              <Reveal
+                as="li"
                 key={item.label}
-                className="flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-xs font-semibold text-primary-900 sm:px-4 sm:text-sm"
+                delay={index * 90}
+                variant="scale"
+                className="flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-xs font-semibold text-primary-900 transition-colors hover:border-accent-300 hover:bg-accent-50 sm:px-4 sm:text-sm"
               >
                 <item.icon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-500" />
                 {item.label}
-              </li>
+              </Reveal>
             ))}
           </ul>
         </div>
       </section>
+
+      {/* -------------------------------------------------------- task picker */}
+      <Section labelledBy="tasks-title">
+        <Reveal>
+          <SectionHeading
+            id="tasks-title"
+            eyebrow="See it in 3 taps"
+            title="What do you"
+            highlight="want to do today?"
+            lead="Tap a job you do every day and see exactly how it works in GaragePilot."
+          />
+        </Reveal>
+        <Reveal delay={150}>
+          <TaskPicker />
+        </Reveal>
+      </Section>
 
       {/* ----------------------------------------------------------- features */}
       <Section labelledBy="features-title">
@@ -303,8 +376,10 @@ export function Home() {
         />
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {homeFeatures.map((feature) => (
-            <FeatureCard key={feature.title} {...feature} />
+          {homeFeatures.map((feature, index) => (
+            <Reveal key={feature.title} delay={(index % 3) * 120} className="h-full">
+              <FeatureCard {...feature} />
+            </Reveal>
           ))}
         </div>
 
@@ -316,6 +391,85 @@ export function Home() {
           </Link>
         </div>
       </Section>
+
+      {/* ---------------------------------------------------- garage expenses */}
+      <Section tone="tinted" labelledBy="expenses-title">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+          <Reveal variant="left" className="text-center lg:text-left">
+            <p className="inline-flex items-center gap-2 rounded-full bg-accent-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent-500" /> New feature
+            </p>
+            <h2 id="expenses-title" className="mt-4 text-3xl font-extrabold tracking-tight text-primary-950 sm:text-4xl">
+              Garage Expenses — know your <span className="text-brand-flame">real profit</span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-600 lg:mx-0">
+              Revenue is only half the story. Note what the garage spends — parts, rent, electricity,
+              tools, fuel, tea — and GaragePilot takes it off what you collected, so the dashboard
+              shows what you actually made.
+            </p>
+            <ul className="mx-auto mt-6 max-w-xl space-y-3 text-left lg:mx-0">
+              {expensePoints.map((point) => (
+                <li key={point} className="flex items-start gap-3 text-sm text-slate-700 sm:text-base">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+                    <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600" />
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+
+          <Reveal variant="scale" delay={150}>
+            <ExpenseDemo />
+          </Reveal>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------ reviews */}
+      {customerReviews.length > 0 && (
+        <Section labelledBy="reviews-title">
+          <SectionHeading
+            id="reviews-title"
+            eyebrow="Customer reviews"
+            title="What garage owners"
+            highlight="say about us"
+            lead={`${ACTIVE_GARAGES} garages run their workshop on GaragePilot.`}
+          />
+          <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {customerReviews.map((review, index) => (
+              <Reveal
+                as="li"
+                delay={(index % 3) * 120}
+                key={`${review.name}-${review.garage}`}
+                className="relative flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+              >
+                <Quote aria-hidden="true" className="absolute right-5 top-5 h-8 w-8 text-slate-100" />
+                <div className="flex gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      aria-hidden="true"
+                      className={cn('h-4 w-4', star <= review.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200')}
+                    />
+                  ))}
+                </div>
+                <p className="mt-4 flex-1 text-sm leading-relaxed text-slate-700">“{review.text}”</p>
+                <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">
+                    {initials(review.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{review.name}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {review.garage} · {review.city}
+                    </p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {/* ----------------------------------------------------------- benefits */}
       <Section tone="navy" labelledBy="benefits-title">
@@ -329,14 +483,15 @@ export function Home() {
         />
 
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-          {benefits.map((benefit) => (
-            <div
+          {benefits.map((benefit, index) => (
+            <Reveal
               key={benefit.title}
-              className="flex gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur transition-colors hover:border-amber-300/40 hover:bg-white/[0.08]"
+              delay={(index % 2) * 120}
+              className="group flex gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur transition-colors hover:border-amber-300/40 hover:bg-white/[0.08]"
             >
               <span
                 aria-hidden="true"
-                className="bg-brand-flame flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-primary-950 shadow-lg shadow-accent-500/20"
+                className="bg-brand-flame flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-primary-950 shadow-lg shadow-accent-500/20 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
               >
                 <benefit.icon className="h-5 w-5" />
               </span>
@@ -346,7 +501,7 @@ export function Home() {
                   {benefit.description}
                 </p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </Section>
@@ -358,28 +513,10 @@ export function Home() {
           eyebrow="How it works"
           title="From sign-up to your"
           highlight="first invoice"
-          lead="The same five steps the app takes you through — nothing extra."
+          lead="The same five steps the app takes you through — tap any step to read it."
         />
 
-        <ol className="relative mt-14 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
-          {/* The road between the steps, on desktop where they sit in a row. */}
-          <span
-            aria-hidden="true"
-            className="absolute left-[10%] right-[10%] top-7 hidden h-[3px] rounded-full bg-gradient-to-r from-primary-600 via-accent-500 to-amber-400 lg:block"
-          />
-          {howItWorks.map((step, index) => (
-            <li
-              key={step.title}
-              className="relative flex h-full flex-col items-center rounded-2xl border border-slate-200 bg-white px-5 pb-5 text-center shadow-card lg:border-0 lg:bg-transparent lg:px-2 lg:shadow-none"
-            >
-              <span className="-mt-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-navy text-lg font-extrabold text-amber-300 shadow-lg shadow-primary-900/30 ring-4 ring-white lg:mt-0">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <h3 className="mt-4 text-sm font-bold text-primary-950">{step.title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{step.description}</p>
-            </li>
-          ))}
-        </ol>
+        <StepsShowcase steps={howItWorks} />
       </Section>
 
       {/* ------------------------------------------------------ product preview */}

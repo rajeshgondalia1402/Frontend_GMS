@@ -20,7 +20,9 @@ interface PaymentMethodPickerProps {
 export function PaymentMethodPicker({ value, onChange, disabled }: PaymentMethodPickerProps) {
   return (
     <fieldset disabled={disabled}>
-      <legend className="mb-1.5 text-sm font-medium text-slate-700">Payment Method *</legend>
+      <legend className="mb-1.5 text-sm font-medium text-slate-700">
+        Payment Method <span className="text-red-500" aria-hidden="true">*</span>
+      </legend>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {PAYMENT_METHOD_OPTIONS.map((option) => {
           const Icon = option.icon

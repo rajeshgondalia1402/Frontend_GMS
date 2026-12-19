@@ -5,6 +5,7 @@ import {
   FileText,
   IndianRupee,
   LayoutDashboard,
+  ReceiptIndianRupee,
   ShieldCheck,
   Smartphone,
   Users,
@@ -58,6 +59,18 @@ export const features: Feature[] = [
       'Every receipt against a bill, with the balance left after each one',
       'A receipt typed wrong can be corrected or cancelled',
       'More than the balance is refused before it is ever sent',
+    ],
+  },
+  {
+    icon: ReceiptIndianRupee,
+    tone: 'rose',
+    title: 'Garage expenses & real profit',
+    description:
+      'Note every rupee the garage spends — spare parts, rent, electricity, tools, fuel, tea — in two taps: pick what it was for, type the amount. Staff salaries are counted from the salary register, so your profit is what actually came in minus what actually went out.',
+    points: [
+      'Profit for the last 7 days, 30 days, 3 months, 6 months or a year',
+      'See where the money went, category by category',
+      'Search, filter by period and download as Excel or PDF',
     ],
   },
   {
@@ -225,3 +238,23 @@ export const howItWorks: HowItWorksStep[] = [
       'Take payment in parts or in full, send the receipt on WhatsApp, download the invoice — then read the month off the dashboard and the revenue reports.',
   },
 ]
+
+/** One review on the home page — name, garage and city only, never a phone number or email. */
+export interface CustomerReview {
+  name: string
+  garage: string
+  city: string
+  /** 1 to 5. */
+  rating: number
+  text: string
+}
+
+/**
+ * Reviews from real GaragePilot customers, shown on the home page. Add only
+ * what a customer actually said, with their permission — no contact details.
+ * The section stays hidden while this list is empty.
+ */
+export const customerReviews: CustomerReview[] = []
+
+/** Garages using GaragePilot today, as the home page states it. */
+export const ACTIVE_GARAGES = '35+'

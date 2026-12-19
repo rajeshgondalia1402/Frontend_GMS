@@ -1,6 +1,7 @@
 export { SummaryCard } from './SummaryCard'
 export type { SummaryCardProps, SummaryTone } from './SummaryCard'
 export { MonthlyCharts } from './MonthlyCharts'
+export { CostOverview } from './CostOverview'
 export { NewCustomersPanel } from './NewCustomersPanel'
 export { VehiclesPanel } from './VehiclesPanel'
 export type { VehiclesPanelVariant } from './VehiclesPanel'

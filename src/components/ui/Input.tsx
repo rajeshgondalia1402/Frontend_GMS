@@ -1,6 +1,7 @@
 import { forwardRef } from 'react'
 import type { InputHTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { LabelText } from './LabelText'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -17,7 +18,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       <div className="w-full">
         {label && (
           <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-slate-700">
-            {label}
+            <LabelText label={label} />
           </label>
         )}
         <div className="relative">

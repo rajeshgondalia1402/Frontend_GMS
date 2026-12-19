@@ -15,6 +15,7 @@ import {
   BadgeIndianRupee,
   CheckCircle2,
   HelpCircle,
+  ReceiptIndianRupee,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -56,6 +57,7 @@ export const ownerNav: NavItem[] = [
       { label: 'Manage Salary', to: '/app/salary', icon: Wallet },
     ],
   },
+  { label: 'Garage Expenses', to: '/app/expenses', icon: ReceiptIndianRupee },
   {
     label: 'Car Selling',
     to: '/app/car-selling',

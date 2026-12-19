@@ -1,6 +1,7 @@
 import { forwardRef } from 'react'
 import type { InputHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
+import { LabelText } from './LabelText'
 
 interface ChoiceOption {
   label: string
@@ -26,7 +27,7 @@ export const ChoiceChips = forwardRef<HTMLInputElement, ChoiceChipsProps>(
   ({ label, error, hint, options, selected, name, className, ...props }, ref) => (
     <fieldset className={cn('w-full', className)}>
       {label && (
-        <legend className="mb-1.5 block text-sm font-medium text-slate-700">{label}</legend>
+        <legend className="mb-1.5 block text-sm font-medium text-slate-700"><LabelText label={label} /></legend>
       )}
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
