@@ -1,5 +1,6 @@
 export { Button } from './Button'
 export { Input } from './Input'
+export { LabelText } from './LabelText'
 export { Select } from './Select'
 export { Checkbox } from './Checkbox'
 export { Textarea } from './Textarea'

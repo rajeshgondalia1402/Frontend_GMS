@@ -15,6 +15,7 @@ import type { LucideIcon } from 'lucide-react'
 import { SubscriptionBanner } from '@/components/common/SubscriptionBanner'
 import {
   MonthlyCharts,
+  CostOverview,
   JobCardsPanel,
   NewCustomersPanel,
   VehiclesPanel,
@@ -40,6 +41,8 @@ interface Tile {
   /** Read off the summary once it is in; the tiles paint before it arrives. */
   value: (summary: DashboardSummary) => string
   hint?: string
+  /** A hint read off the summary, shown once it is in. */
+  hintOf?: (summary: DashboardSummary) => string | undefined
   to?: string
   /** Opens `to` in a new tab — the revenue tiles open their report there. */
   newTab?: boolean
@@ -119,6 +122,13 @@ const MONTH_TILES: Tile[] = [
     tone: 'success',
     value: (s) => formatCurrency(s.revenue.thisMonth),
     hint: 'Collected this month',
+    hintOf: (s) => {
+      const profit = s.profit?.thisMonth
+      if (!profit || profit.totalCosts === 0) return undefined
+      return profit.profit < 0
+        ? `Loss ${formatCurrency(-profit.profit)} after costs`
+        : `Profit ${formatCurrency(profit.profit)} after costs`
+    },
     to: '/app/reports/revenue-this-month',
     newTab: true,
   },
@@ -221,7 +231,7 @@ export function Dashboard() {
             label={tile.label}
             icon={tile.icon}
             tone={tile.tone}
-            hint={tile.hint}
+            hint={(summary && tile.hintOf?.(summary)) || tile.hint}
             to={tile.to}
             newTab={tile.newTab}
             onClick={tile.panel ? () => togglePanel(tile.panel as DashboardPanel) : undefined}
@@ -292,6 +302,8 @@ export function Dashboard() {
         {vehicleVariant && <VehiclesPanel key={panel} variant={vehicleVariant} />}
         {jobCardVariant && <JobCardsPanel key={panel} variant={jobCardVariant} />}
       </div>
+
+      <CostOverview />
 
       <MonthlyCharts />
     </div>

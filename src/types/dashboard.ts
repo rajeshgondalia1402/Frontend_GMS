@@ -1,3 +1,4 @@
+import type { ProfitFigures } from './expense'
 /** Types mirroring the Node.js API contract for `/api/auth/dashboard`. */
 import type { Pagination } from './auth'
 import type { VehicleStatus } from './vehicle'
@@ -62,6 +63,8 @@ export interface DashboardSummary {
   vehicles: DashboardVehicles
   jobCards: DashboardJobCards
   revenue: DashboardRevenue
+  /** This month's revenue minus expenses and staff salaries. */
+  profit?: { thisMonth: ProfitFigures }
 }
 
 /** One bar on each of the dashboard's two monthly charts. */
@@ -356,6 +359,8 @@ export interface RevenueReport {
     customers: number
   }
   /** Biggest first. */
+  /** All money in minus all money out over the report's window, filters ignored. */
+  profit?: ProfitFigures
   byMethod: DashboardRevenueByMethod[]
   trendUnit: 'month' | 'day'
   trend: RevenueReportTrendPoint[]

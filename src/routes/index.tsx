@@ -39,6 +39,7 @@ import { CarSellingForm } from '@/pages/owner/CarSellingForm'
 import { CarSold } from '@/pages/owner/CarSold'
 import { CarSoldForm } from '@/pages/owner/CarSoldForm'
 import { Salary } from '@/pages/owner/Salary'
+import { Expenses } from '@/pages/owner/Expenses'
 import { MonthRevenueReport, TotalRevenueReport } from '@/pages/owner/RevenueReport'
 import { GarageProfile } from '@/pages/owner/GarageProfile'
 import { Subscription } from '@/pages/owner/Subscription'
@@ -132,6 +133,7 @@ export const router = createBrowserRouter([
           { path: 'car-sold', element: <CarSold /> },
           { path: 'car-sold/new', element: <CarSoldForm /> },
           { path: 'car-sold/:id/edit', element: <CarSoldForm /> },
+          { path: 'expenses', element: <Expenses /> },
           { path: 'salary', element: <Salary /> },
           // The Reports menu. Its revenue pages are also what the dashboard's two
           // revenue tiles open in a new window.
