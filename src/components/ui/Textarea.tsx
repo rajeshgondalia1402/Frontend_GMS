@@ -1,6 +1,7 @@
 import { forwardRef } from 'react'
 import type { ReactNode, TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
+import { LabelText } from './LabelText'
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string
@@ -16,7 +17,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       <div className="w-full">
         {label && (
           <label htmlFor={areaId} className="mb-1.5 block text-sm font-medium text-slate-700">
-            {label}
+            <LabelText label={label} />
           </label>
         )}
         <div className="relative">

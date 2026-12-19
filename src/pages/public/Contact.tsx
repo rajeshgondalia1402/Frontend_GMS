@@ -195,7 +195,7 @@ export function Contact() {
               Send us a message
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Fields marked with * are required.
+              Fields marked with <span className="text-red-500">*</span> are required.
             </p>
 
             {/* The form has nowhere to post until the API exposes an enquiry

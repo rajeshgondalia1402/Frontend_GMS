@@ -2,6 +2,7 @@ import { forwardRef } from 'react'
 import type { ReactNode, SelectHTMLAttributes } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { LabelText } from './LabelText'
 
 interface Option { label: string; value: string; disabled?: boolean }
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -20,7 +21,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       <div className="w-full">
         {label && (
           <label htmlFor={selectId} className="mb-1.5 block text-sm font-medium text-slate-700">
-            {label}
+            <LabelText label={label} />
           </label>
         )}
         <div className="relative">
