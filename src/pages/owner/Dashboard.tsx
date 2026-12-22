@@ -16,6 +16,7 @@ import { SubscriptionBanner } from '@/components/common/SubscriptionBanner'
 import {
   MonthlyCharts,
   CostOverview,
+  LowStockCard,
   JobCardsPanel,
   NewCustomersPanel,
   VehiclesPanel,
@@ -302,6 +303,8 @@ export function Dashboard() {
         {vehicleVariant && <VehiclesPanel key={panel} variant={vehicleVariant} />}
         {jobCardVariant && <JobCardsPanel key={panel} variant={jobCardVariant} />}
       </div>
+
+      <LowStockCard />
 
       <CostOverview />
 

@@ -1,6 +1,8 @@
-import { ChevronDown, ChevronUp, Pencil, Plus, Trash2, Wrench } from 'lucide-react'
+import { useState } from 'react'
+import { Boxes, ChevronDown, ChevronUp, Pencil, Plus, Trash2, Wrench } from 'lucide-react'
 import { Button, EmptyState } from '@/components/ui'
 import { formatAmount, itemAmount } from '@/lib/jobCard'
+import { isWholeUnit, unitShort } from '@/lib/sparePart'
 import type { JobLineItem } from '@/types'
 
 interface JobItemsTableProps {
@@ -16,6 +18,19 @@ const cellInput =
   'h-10 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 transition-colors focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-100'
 
 const headCell = 'whitespace-nowrap px-3 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600'
+
+/** A line taking a litre / kilo / metre part may be fractional; every other line stays whole. */
+const decimalQty = (item: JobLineItem) => Boolean(item.sparePartId) && !isWholeUnit(item.part?.unit)
+
+/** Marks a line that takes its part from stock. */
+function StockTag({ item }: { item: JobLineItem }) {
+  if (!item.sparePartId) return null
+  return (
+    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+      <Boxes className="h-3 w-3" /> From stock{item.part?.unit && !isWholeUnit(item.part.unit) ? ` · ${unitShort(item.part.unit)}` : ''}
+    </span>
+  )
+}
 
 /**
  * The billed lines of the job card. Narrower than the shared DataTable so the
@@ -57,9 +72,16 @@ export function JobItemsTable({ items, onPatch, onEdit, onRemove, onAdd }: JobIt
               {items.map((item, index) => (
                 <tr key={item.id}>
                   <td className="px-3 py-3 text-slate-500">{index + 1}</td>
-                  <td className="px-3 py-3 font-medium text-slate-900">{item.description}</td>
+                  <td className="px-3 py-3 font-medium text-slate-900">
+                    {item.description}
+                    {item.sparePartId && (
+                      <div>
+                        <StockTag item={item} />
+                      </div>
+                    )}
+                  </td>
                   <td className="px-3 py-3">
-                    <QtyStepper value={item.qty} onChange={(qty) => onPatch(item.id, { qty })} />
+                    <QtyStepper value={item.qty} decimal={decimalQty(item)} onChange={(qty) => onPatch(item.id, { qty })} />
                   </td>
                   <td className="px-3 py-3">
                     <RateInput value={item.rate} onChange={(rate) => onPatch(item.id, { rate })} />
@@ -89,6 +111,7 @@ export function JobItemsTable({ items, onPatch, onEdit, onRemove, onAdd }: JobIt
                   <span className="mr-1.5 text-slate-400">{index + 1}.</span>
                   {item.description}
                 </p>
+                <StockTag item={item} />
               </div>
               <RowActions item={item} onEdit={onEdit} onRemove={onRemove} />
             </div>
@@ -97,7 +120,7 @@ export function JobItemsTable({ items, onPatch, onEdit, onRemove, onAdd }: JobIt
               <label className="text-xs font-medium text-slate-500">
                 Qty
                 <span className="mt-1 block">
-                  <QtyStepper value={item.qty} onChange={(qty) => onPatch(item.id, { qty })} />
+                  <QtyStepper value={item.qty} decimal={decimalQty(item)} onChange={(qty) => onPatch(item.id, { qty })} />
                 </span>
               </label>
               <label className="text-xs font-medium text-slate-500">
@@ -150,20 +173,44 @@ function RowActions({
   )
 }
 
-function QtyStepper({ value, onChange }: { value: number; onChange: (qty: number) => void }) {
-  const step = (delta: number) => onChange(Math.max(1, value + delta))
+function QtyStepper({
+  value,
+  onChange,
+  decimal = false,
+}: {
+  value: number
+  onChange: (qty: number) => void
+  /** Litres, kilos, metres: up to 2 decimals and at least 0.01. Otherwise whole numbers, as always. */
+  decimal?: boolean
+}) {
+  const floor = decimal ? 0.01 : 1
+  const clean = (raw: number) =>
+    decimal ? Math.max(floor, Math.round((raw || floor) * 100) / 100) : Math.max(1, Math.floor(raw || 1))
+  const step = (delta: number) => onChange(clean(value + delta))
+  // A decimal box keeps what is being typed ("0.", "2.5") until it is a real
+  // quantity, so a figure like 0.5 can be typed at all.
+  const [draft, setDraft] = useState<string | null>(null)
 
   return (
     <div className="relative w-[76px]">
       <input
         type="number"
-        min={1}
-        step={1}
-        inputMode="numeric"
+        min={floor}
+        step={decimal ? 0.01 : 1}
+        inputMode={decimal ? 'decimal' : 'numeric'}
         aria-label="Quantity"
-        value={value}
+        value={decimal && draft !== null ? draft : value}
         onFocus={(e) => e.target.select()}
-        onChange={(e) => onChange(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+        onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          if (!decimal) {
+            onChange(clean(Number(e.target.value)))
+            return
+          }
+          setDraft(e.target.value)
+          const typed = Number(e.target.value)
+          if (typed > 0) onChange(clean(typed))
+        }}
         className={`${cellInput} w-full pr-6`}
       />
       <span className="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col">

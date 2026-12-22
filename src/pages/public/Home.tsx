@@ -8,6 +8,7 @@ import {
   FileText,
   IndianRupee,
   LayoutDashboard,
+  PlayCircle,
   Quote,
   Star,
   Store,
@@ -30,6 +31,7 @@ import {
   Section,
   SectionHeading,
   StepsShowcase,
+  StockDemo,
   TaskPicker,
 } from '@/components/public'
 import type { FaqItem } from '@/components/public'
@@ -48,7 +50,7 @@ const stats = [
 ]
 
 /** The words the hero headline cycles through. */
-const heroWords = ['at full speed.', 'without paperwork.', 'with real profit.', 'from your phone.']
+const heroWords = ['at full speed.', 'without paperwork.', 'with real profit.', 'with stock sorted.', 'from your phone.']
 
 /** What the Garage Expenses highlight lists. */
 const expensePoints = [
@@ -56,6 +58,14 @@ const expensePoints = [
   'Staff salaries counted in from the salary register',
   'Profit for 7 days, 30 days, 3 months, 6 months or a year',
   'Search, filter and download as Excel or PDF',
+]
+
+/** What the Spare Parts Stock highlight lists. */
+const stockPoints = [
+  'Add each part once — price, unit and how many you have',
+  'Pick it on a job card and the stock goes down by itself',
+  '+ Stock for new parts, saved as an expense too',
+  'Parts running low on the dashboard, sold parts by job card and car',
 ]
 
 /** Initials for the review cards. */
@@ -143,6 +153,16 @@ const faqs: FaqItem[] = [
       'Yes — the garage account is signed in on as many devices as you need, and the app is built for two desks working at once: job numbers are checked at save time rather than reserved, and payments are checked against the live receipts, not against what a screen was showing.',
   },
   {
+    question: 'Can I see my real profit, not just what came in?',
+    answer:
+      'Yes. Note what the garage spends under Garage Expenses — rent, electricity, parts, tea — and staff salaries are counted from the salary register. The dashboard shows revenue, costs and the profit left for 7 days, 30 days, 3 months, 6 months or a year.',
+  },
+  {
+    question: 'Does it keep my spare parts stock?',
+    answer:
+      'Yes, if you want it to. Add your parts with how many you have; picking a part on a job card takes it out of stock when the card is saved. Parts running low show on the dashboard, and Sold Spare Parts lists every part sold with its job card, customer and car. You can still type any item without stock.',
+  },
+  {
     question: 'Can I get my data out?',
     answer:
       'Customers, vehicles, car listings and car sales download as a real Excel file, each bill downloads as an invoice PDF, and each car sale as a receipt PDF.',
@@ -153,7 +173,7 @@ export function Home() {
   usePageMeta({
     title: 'GaragePilot — Garage Management Software for Workshops in India',
     description:
-      'Run your garage on one app: customers and vehicles, job cards, part payments and receipts, invoice PDFs, used car sales, staff, garage expenses and live profit reports. Free for 1 month, then ₹149/month.',
+      'Run your garage on one app: customers and vehicles, job cards, part payments and receipts, invoice PDFs, used car sales, staff, garage expenses, spare parts stock and live profit reports. Free for 1 month, then ₹149/month.',
   })
 
   const { isAuthenticated, initializing } = useAuth()
@@ -184,9 +204,9 @@ export function Home() {
               </h1>
 
               <p className="animate-hero-in mx-auto mt-5 max-w-xl text-base leading-relaxed text-blue-100/80 [animation-delay:240ms] sm:text-lg lg:mx-0">
-                Customers, vehicles, job cards, part payments, invoices, used car sales, staff and
-                garage expenses — in one app that tells you what came in today, what is still on the
-                ramp, what is still owed and what you really made.
+                Customers, vehicles, job cards, part payments, invoices, used car sales, staff,
+                garage expenses and spare parts stock — in one app that tells you what came in today,
+                what is still on the ramp, what is still owed and what you really made.
               </p>
 
               {!initializing && (
@@ -417,10 +437,57 @@ export function Home() {
                 </li>
               ))}
             </ul>
+            <div className="mt-7 flex justify-center lg:justify-start">
+              <Link to="/guide?c=expenses">
+                <Button variant="outline" leftIcon={<PlayCircle className="h-5 w-5" />}>
+                  Watch how it works
+                </Button>
+              </Link>
+            </div>
           </Reveal>
 
           <Reveal variant="scale" delay={150}>
             <ExpenseDemo />
+          </Reveal>
+        </div>
+      </Section>
+
+      {/* -------------------------------------------------- spare parts stock */}
+      <Section labelledBy="stock-title">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+          <Reveal variant="scale" delay={150} className="order-2 lg:order-1">
+            <StockDemo />
+          </Reveal>
+
+          <Reveal className="order-1 text-center lg:order-2 lg:text-left">
+            <p className="inline-flex items-center gap-2 rounded-full bg-sky-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-sky-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-500" /> New feature
+            </p>
+            <h2 id="stock-title" className="mt-4 text-3xl font-extrabold tracking-tight text-primary-950 sm:text-4xl">
+              Spare Parts Stock — <span className="text-brand-flame">never run out</span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-600 lg:mx-0">
+              Keep the parts you sell with how many are on the shelf. Job cards take parts out by
+              themselves, so the count stays right without a stock register — and you can see which
+              part went on which job card, for which customer&apos;s car.
+            </p>
+            <ul className="mx-auto mt-6 max-w-xl space-y-3 text-left lg:mx-0">
+              {stockPoints.map((point) => (
+                <li key={point} className="flex items-start gap-3 text-sm text-slate-700 sm:text-base">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+                    <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600" />
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex justify-center lg:justify-start">
+              <Link to="/guide?c=stock">
+                <Button variant="outline" leftIcon={<PlayCircle className="h-5 w-5" />}>
+                  Watch how it works
+                </Button>
+              </Link>
+            </div>
           </Reveal>
         </div>
       </Section>

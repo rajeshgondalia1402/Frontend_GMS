@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Boxes,
   CarFront,
   FileSpreadsheet,
   FileText,
@@ -71,6 +72,18 @@ export const features: Feature[] = [
       'Profit for the last 7 days, 30 days, 3 months, 6 months or a year',
       'See where the money went, category by category',
       'Search, filter by period and download as Excel or PDF',
+    ],
+  },
+  {
+    icon: Boxes,
+    tone: 'sky',
+    title: 'Spare parts stock',
+    description:
+      'Keep every part you sell with its price and how many are on the shelf — by the piece, set, litre, kilo or metre. Pick a part on a job card and it comes out of stock when the card is saved; edit or remove the line and it goes back.',
+    points: [
+      '+ Stock adds new parts and can save the purchase as an expense',
+      'Parts running low are shown on the dashboard',
+      'Sold Spare Parts: which part went on which job card, for which car',
     ],
   },
   {
@@ -154,7 +167,7 @@ export const features: Feature[] = [
   },
 ]
 
-/** The six on the home page; all twelve are on `/features`. */
+/** The six on the home page; the rest are on `/features`. */
 export const homeFeatures = features.slice(0, 6)
 
 export interface Benefit {
@@ -230,7 +243,7 @@ export const howItWorks: HowItWorksStep[] = [
   {
     title: 'Run the day on job cards',
     description:
-      'Open a card against a vehicle, bill the services, parts and labour, assign a mechanic, and update the status as the work moves.',
+      'Open a card against a vehicle, bill the services, parts and labour, assign a mechanic, and update the status as the work moves. Parts picked from your stock come off the shelf by themselves.',
   },
   {
     title: 'Collect, receipt, and read the figures',

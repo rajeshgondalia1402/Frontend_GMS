@@ -42,6 +42,19 @@ export interface JobLineItem {
   description: string
   qty: number
   rate: number
+  /**
+   * The spare part this line takes from stock. Absent / null is a free text
+   * line — every line of a garage that keeps no stock.
+   */
+  sparePartId?: string | null
+  /** What the form shows about that part. */
+  part?: JobLinePart | null
+}
+
+/** The stock part on a job card line, as far as the form needs it. */
+export interface JobLinePart {
+  name: string
+  unit: string
 }
 
 export interface JobCard {
