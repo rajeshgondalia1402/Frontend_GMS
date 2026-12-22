@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
+  AlertTriangle,
+  Boxes,
   CarFront,
   ClipboardList,
   IndianRupee,
+  Minus,
   Package,
+  Plus,
   ReceiptIndianRupee,
   Store,
   TrendingUp,
@@ -80,6 +84,17 @@ const TASKS = [
     result: 'Real profit, not just revenue',
   },
   {
+    id: 'stock',
+    icon: Boxes,
+    label: 'Manage spare parts',
+    steps: [
+      'Add each part once — its price and how many you have',
+      'Pick the part on a job card; stock goes down by itself',
+      'Tap + Stock when new parts arrive',
+    ],
+    result: 'Always know what is on the shelf',
+  },
+  {
     id: 'car',
     icon: CarFront,
     label: 'Sell a used car',
@@ -102,7 +117,7 @@ export function TaskPicker() {
 
   return (
     <div className="mx-auto mt-10 max-w-4xl">
-      <div role="tablist" aria-label="Pick a task" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <div role="tablist" aria-label="Pick a task" className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
         {TASKS.map((item) => {
           const selected = item.id === active
           return (
@@ -114,7 +129,7 @@ export function TaskPicker() {
               aria-controls="task-panel"
               onClick={() => setActive(item.id)}
               className={cn(
-                'group flex flex-col items-center gap-2 rounded-2xl border px-3 py-4 text-sm font-semibold transition-all duration-300',
+                'group flex flex-col items-center gap-2 rounded-2xl border px-3 py-4 text-center text-sm font-semibold transition-all duration-300 last:col-span-2 sm:last:col-span-1',
                 selected
                   ? 'scale-[1.03] border-transparent bg-brand-navy text-white shadow-xl shadow-primary-900/25'
                   : 'border-slate-200 bg-white text-primary-950 hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-lg',
@@ -277,6 +292,240 @@ export function ExpenseDemo() {
         ))}
       </ul>
       <p className="mt-4 text-center text-[11px] text-slate-400">Sample figures — your own appear once you add expenses.</p>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------- stock demo */
+
+interface DemoPart {
+  id: string
+  name: string
+  unit: string
+  qty: number
+  /** "Warn me at". */
+  alert: number
+  /** What one job card takes. */
+  use: number
+  /** What one "+ Stock" adds. */
+  restock: number
+  price: number
+  cost: number
+}
+
+const DEMO_PARTS: DemoPart[] = [
+  { id: 'oil', name: 'Engine Oil 5W-30', unit: 'L', qty: 14, alert: 5, use: 3.5, restock: 10, price: 450, cost: 380 },
+  { id: 'filter', name: 'Oil Filter', unit: 'pc', qty: 3, alert: 2, use: 1, restock: 10, price: 250, cost: 180 },
+  { id: 'pad', name: 'Brake Pad Set', unit: 'set', qty: 1, alert: 1, use: 1, restock: 4, price: 1800, cost: 1350 },
+]
+
+const DEMO_JOBS = [
+  ['JC-0143', 'Amit Shah', 'GJ01AB1234'],
+  ['JC-0144', 'Neha Joshi', 'GJ27CD5678'],
+  ['JC-0145', 'Ravi Patel', 'GJ05EF9012'],
+  ['JC-0146', 'Kiran Mehta', 'GJ06GH3456'],
+] as const
+
+interface DemoSale {
+  key: number
+  job: (typeof DEMO_JOBS)[number]
+  part: string
+  qty: string
+  amount: number
+}
+
+const qtyText = (qty: number, unit: string) => `${Number.isInteger(qty) ? qty : qty.toFixed(1)} ${unit}`
+
+/**
+ * A sample spare parts shelf to play with: "Use" puts a part on the next job
+ * card and the stock drops; "+ Stock" brings new parts in. Parts at their
+ * warning level turn amber, and every use lands in the sold list underneath -
+ * which job card, which customer, which car. Illustrative figures only.
+ */
+export function StockDemo() {
+  const [stock, setStock] = useState<Record<string, number>>(() =>
+    Object.fromEntries(DEMO_PARTS.map((p) => [p.id, p.qty])),
+  )
+  const [sales, setSales] = useState<DemoSale[]>([])
+  const [note, setNote] = useState<{ key: number; text: string; tone: 'sale' | 'stock' } | null>(null)
+  const { ref, inView } = useInView<HTMLDivElement>(0.3)
+
+  const use = (part: DemoPart) => {
+    if (stock[part.id] < part.use) return
+    const key = Date.now()
+    const job = DEMO_JOBS[sales.length % DEMO_JOBS.length]
+    setStock((s) => ({ ...s, [part.id]: s[part.id] - part.use }))
+    setSales((list) =>
+      [{ key, job, part: part.name, qty: qtyText(part.use, part.unit), amount: part.use * part.price }, ...list].slice(0, 3),
+    )
+    setNote({ key, tone: 'sale', text: `${qtyText(part.use, part.unit)} ${part.name} put on ${job[0]} — stock updated` })
+  }
+
+  const restock = (part: DemoPart) => {
+    const key = Date.now()
+    setStock((s) => ({ ...s, [part.id]: s[part.id] + part.restock }))
+    setNote({
+      key,
+      tone: 'stock',
+      text: `+${qtyText(part.restock, part.unit)} ${part.name} · ${formatCurrency(part.restock * part.cost)} saved as an expense`,
+    })
+  }
+
+  const reset = () => {
+    setStock(Object.fromEntries(DEMO_PARTS.map((p) => [p.id, p.qty])))
+    setSales([])
+    setNote(null)
+  }
+
+  const low = DEMO_PARTS.filter((p) => stock[p.id] <= p.alert)
+  const sold = sales.reduce((sum, s) => sum + s.amount, 0)
+  const shelf = Math.max(...DEMO_PARTS.map((p) => p.qty + p.restock))
+
+  return (
+    <div
+      ref={ref}
+      className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-primary-950/10 transition-transform duration-500 hover:-translate-y-1"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+          <Boxes className="h-4 w-4 text-accent-500" /> Spare Parts Stock
+        </p>
+        <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          Tap Use or + Stock
+        </span>
+      </div>
+
+      <ul className="mt-4 space-y-3">
+        {DEMO_PARTS.map((part, index) => {
+          const qty = stock[part.id]
+          const out = qty < part.use
+          const isLow = !out && qty <= part.alert
+          return (
+            <li key={part.id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">{part.name}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span
+                      key={`${part.id}-${qty}`}
+                      className={cn(
+                        'animate-card-in font-semibold',
+                        out ? 'text-red-600' : isLow ? 'text-amber-700' : 'text-slate-700',
+                      )}
+                    >
+                      {qtyText(qty, part.unit)} left
+                    </span>
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 py-px text-[10px] font-semibold ring-1',
+                        out
+                          ? 'bg-red-50 text-red-700 ring-red-200'
+                          : isLow
+                            ? 'bg-amber-50 text-amber-800 ring-amber-200'
+                            : 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+                      )}
+                    >
+                      {out ? 'Out of stock' : isLow ? 'Low' : 'In stock'}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => use(part)}
+                    disabled={out}
+                    aria-label={`Use ${qtyText(part.use, part.unit)} ${part.name} on a job card`}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Minus className="h-3.5 w-3.5" /> Use
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => restock(part)}
+                    aria-label={`Add ${qtyText(part.restock, part.unit)} ${part.name} to stock`}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Stock
+                  </button>
+                </div>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className={cn(
+                    'h-1.5 rounded-full transition-[width] duration-700 ease-out',
+                    out ? 'bg-red-500' : isLow ? 'bg-amber-500' : 'bg-emerald-500',
+                  )}
+                  style={{
+                    width: inView ? `${Math.max((qty / shelf) * 100, qty > 0 ? 4 : 0)}%` : '0%',
+                    transitionDelay: `${index * 90}ms`,
+                  }}
+                />
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      {note && (
+        <p
+          key={note.key}
+          className={cn(
+            'animate-card-in mt-3 rounded-lg px-3 py-2 text-xs font-medium',
+            note.tone === 'sale' ? 'bg-primary-50 text-primary-800' : 'bg-emerald-50 text-emerald-800',
+          )}
+        >
+          {note.text}
+        </p>
+      )}
+
+      {low.length > 0 && (
+        <p className="mt-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          Running low: {low.map((p) => p.name).join(', ')}
+        </p>
+      )}
+
+      <div className="mt-4 border-t border-slate-100 pt-3">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold text-slate-500">Sold Spare Parts</p>
+          {sold > 0 && <p className="text-xs font-bold text-emerald-700">{formatCurrency(sold)}</p>}
+        </div>
+        {sales.length === 0 ? (
+          <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-400">
+            Tap Use on a part — it shows here with its job card, customer and car.
+          </p>
+        ) : (
+          <ul className="mt-2 space-y-1.5">
+            {sales.map((sale) => (
+              <li key={sale.key} className="animate-card-in flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-slate-900">
+                    {sale.part} · {sale.qty}
+                  </span>
+                  <span className="block truncate text-[11px] text-slate-500">
+                    <span className="font-semibold text-primary-600">{sale.job[0]}</span> · {sale.job[1]} ·{' '}
+                    <span className="font-mono">{sale.job[2]}</span>
+                  </span>
+                </span>
+                <span className="shrink-0 font-bold text-slate-900">{formatCurrency(sale.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <p className="text-[11px] text-slate-400">Sample parts — your own appear once you add them.</p>
+        {(sales.length > 0 || note) && (
+          <button type="button" onClick={reset} className="shrink-0 text-[11px] font-semibold text-primary-600 hover:text-primary-700">
+            Start again
+          </button>
+        )}
+      </div>
     </div>
   )
 }

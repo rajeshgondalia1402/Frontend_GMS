@@ -27,6 +27,8 @@ export function AppShell({ nav, brand, variant = 'owner', banner }: AppShellProp
 
   // A page filed under a group is titled by its own label, not the group's.
   const current = findNavItem(nav, location.pathname)?.label ?? brand
+  // The More sheet's tiles: a group has no page, so its pages stand in for it.
+  const sheetItems = flattenNav(nav).filter((item) => !item.children)
   const isAdmin = variant === 'admin'
   const homePath = isAdmin ? '/admin' : '/app'
   const badge = isAdmin ? 'Admin' : undefined
@@ -75,7 +77,13 @@ export function AppShell({ nav, brand, variant = 'owner', banner }: AppShellProp
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/app' || item.to === '/admin'}
+                // Exact match when another tile lives under this path (Spare
+                // Parts / Sold Spare Parts), so only one tile lights up.
+                end={
+                  item.to === '/app' ||
+                  item.to === '/admin' ||
+                  sheetItems.some((other) => other.to.startsWith(`${item.to}/`))
+                }
                 onClick={() => setMoreOpen(false)}
                 className={({ isActive }) =>
                   cn(

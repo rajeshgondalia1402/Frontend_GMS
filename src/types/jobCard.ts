@@ -8,6 +8,11 @@ export interface CreateJobItemPayload {
   description: string
   qty: number
   rate: number
+  /**
+   * Optional: the spare part this line takes from stock. On an existing line,
+   * left out keeps its part and `null` clears it.
+   */
+  sparePartId?: string | null
 }
 
 /**
@@ -69,6 +74,8 @@ export interface UpdateJobCardPayload {
 export interface JobItemRecord extends CreateJobItemPayload {
   id: string
   total: number
+  /** The stock part on the line; null for a free text line. */
+  sparePart?: { id: string; name: string; unit: string } | null
 }
 
 /**
