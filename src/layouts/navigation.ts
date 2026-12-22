@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   HelpCircle,
   ReceiptIndianRupee,
+  Boxes,
+  PackageCheck,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -43,11 +45,12 @@ export function findNavItem(items: NavItem[], path: string): NavItem | undefined
   return flattenNav(items).find((item) => item.to === path)
 }
 
+/**
+ * In the order a garage sets up: staff and spare parts first (both optional, but
+ * a job card picks from them), then customer, vehicle and job card.
+ */
 export const ownerNav: NavItem[] = [
   { label: 'Dashboard', to: '/app', icon: LayoutDashboard, primary: true },
-  { label: 'Customers', to: '/app/customers', icon: Users, primary: true },
-  { label: 'Vehicles', to: '/app/vehicles', icon: Car },
-  { label: 'Job Cards', to: '/app/job-cards', icon: Wrench, primary: true },
   {
     label: 'Staff',
     to: '/app/staff',
@@ -57,6 +60,18 @@ export const ownerNav: NavItem[] = [
       { label: 'Manage Salary', to: '/app/salary', icon: Wallet },
     ],
   },
+  {
+    label: 'Spare Parts',
+    to: '/app/spare-parts',
+    icon: Boxes,
+    children: [
+      { label: 'Add Spare Parts', to: '/app/spare-parts', icon: Boxes },
+      { label: 'Sold Spare Parts', to: '/app/spare-parts/sold', icon: PackageCheck },
+    ],
+  },
+  { label: 'Customers', to: '/app/customers', icon: Users, primary: true },
+  { label: 'Vehicles', to: '/app/vehicles', icon: Car },
+  { label: 'Job Cards', to: '/app/job-cards', icon: Wrench, primary: true },
   { label: 'Garage Expenses', to: '/app/expenses', icon: ReceiptIndianRupee },
   {
     label: 'Car Selling',

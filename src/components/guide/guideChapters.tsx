@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Banknote,
+  Boxes,
   Car,
   CarFront,
   Check,
@@ -11,20 +13,26 @@ import {
   CreditCard,
   FileDown,
   FileSpreadsheet,
+  Home as HomeIcon,
   Info,
   KeyRound,
   LayoutDashboard,
   Lock,
   MessageCircle,
+  Package,
   Phone,
   Plus,
+  ReceiptIndianRupee,
+  Search,
   Smartphone,
   Sparkles,
+  TrendingUp,
   UserPlus,
   Users,
   UsersRound,
   Wallet,
   Wrench,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -59,6 +67,8 @@ export interface GuideChapter {
   icon: LucideIcon
   /** One line for the chapter list. */
   blurb: string
+  /** Marks a lesson about a feature added lately, so returning owners spot it. */
+  isNew?: boolean
   steps: GuideStep[]
 }
 
@@ -909,6 +919,400 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
               </div>
             </In>
             <Toast text="Report downloaded" delay={2600} />
+          </MockScreen>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'expenses',
+    title: 'Garage expenses & profit',
+    icon: ReceiptIndianRupee,
+    isNew: true,
+    blurb: 'Note what you spend and see your real profit.',
+    steps: [
+      {
+        title: 'Open Garage Expenses and tap “Add Expense”',
+        say: 'Open Garage Expenses from the menu. You see what you spent this month, and on what. Tap Add Expense to note a new one.',
+        screen: () => (
+          <MockScreen title="Garage Expenses">
+            <div className="grid grid-cols-2 gap-2">
+              <Stat label="Total Spent" value="₹38,450" tone="text-red-600" delay={200} />
+              <Stat label="Entries" value="14" tone="text-primary-700" delay={400} />
+            </div>
+            {(
+              [
+                [Package, 'Spare Parts', 'Shree Auto Parts', '₹18,400', 'bg-blue-50 text-blue-600'],
+                [HomeIcon, 'Rent', 'December rent', '₹12,000', 'bg-violet-50 text-violet-600'],
+                [Zap, 'Electricity', 'Light bill', '₹5,600', 'bg-amber-50 text-amber-600'],
+              ] as [LucideIcon, string, string, string, string][]
+            ).map(([CIcon, cat, note, amount, tile], i) => (
+              <In key={cat} delay={700 + i * 250}>
+                <MockCard className="flex items-center gap-2.5 py-2">
+                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', tile)}>
+                    <CIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-slate-900">{cat}</p>
+                    <p className="truncate text-[10px] text-slate-500">{note}</p>
+                  </div>
+                  <p className="text-xs font-extrabold text-slate-900">{amount}</p>
+                </MockCard>
+              </In>
+            ))}
+            <In delay={1500}>
+              <MockButton tapAt={2200} icon={<Plus className="h-4 w-4" />}>
+                Add Expense
+              </MockButton>
+            </In>
+          </MockScreen>
+        ),
+      },
+      {
+        title: 'Tap what it was for, type the amount, tap “Save Expense”',
+        say: 'Tap what the money was spent on, like Electricity or Tea and Food. Type the amount, keep the date as Today, and tap Save Expense. That is all.',
+        ms: 7000,
+        screen: () => (
+          <div className="relative h-full bg-slate-900/50 pt-12">
+            <In className="h-full rounded-t-2xl bg-white p-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-extrabold text-slate-900">Add Expense</p>
+                  <span className="text-xs text-slate-400">✕</span>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold text-slate-600">Spent on *</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <MockChip label="Spare Parts" />
+                    <MockChip label="Rent" />
+                    <MockChip label="Electricity" pickAt={700} tone="amber" />
+                    <MockChip label="Tools" />
+                    <MockChip label="Tea & Food" />
+                    <MockChip label="Other" />
+                  </div>
+                </div>
+                <MockField label="Amount *" value="₹ 2,450" delay={2000} />
+                <div className="flex gap-1.5">
+                  <MockChip label="Today" picked />
+                  <MockChip label="Yesterday" />
+                </div>
+                <MockButton tapAt={3900} icon={<Check className="h-4 w-4" />}>
+                  Save Expense
+                </MockButton>
+              </div>
+            </In>
+            <Toast text="Expense added" delay={4700} />
+          </div>
+        ),
+      },
+      {
+        title: 'See your real profit on the dashboard',
+        say: 'On the dashboard, Money In and Out shows what came in, what went out on expenses and salaries, and the profit left. Switch between 7 days, 30 days, 3 months, 6 months or a year.',
+        ms: 7500,
+        screen: () => (
+          <MockScreen title="Dashboard" footer={<BottomMenu active="Dashboard" />}>
+            <In>
+              <MockCard className="space-y-3">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                  <ReceiptIndianRupee className="h-3.5 w-3.5 text-accent-500" /> Money In & Out
+                </p>
+                <div className="grid grid-cols-5 gap-0.5 rounded-lg bg-slate-100 p-0.5 text-center text-[10px] font-semibold">
+                  {['7D', '30D', '3M', '6M', '1Y'].map((p) => (
+                    <span key={p} className={cn('rounded-md py-1', p === '30D' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500')}>
+                      {p}
+                    </span>
+                  ))}
+                </div>
+                {(
+                  [
+                    ['Revenue', '₹96,500', 'text-emerald-700', 'bg-emerald-500', 100],
+                    ['Expenses', '₹38,450', 'text-red-600', 'bg-red-500', 40],
+                    ['Salaries', '₹24,000', 'text-pink-600', 'bg-pink-500', 25],
+                  ] as [string, string, string, string, number][]
+                ).map(([label, value, tone, bar, w], i) => (
+                  <In key={label} delay={500 + i * 400}>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-600">{label}</span>
+                      <span className={cn('font-bold', tone)}>{value}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 rounded-full bg-slate-100">
+                      <div className={cn('g-in h-1.5 rounded-full', bar)} style={{ width: `${w}%` }} />
+                    </div>
+                  </In>
+                ))}
+                <In delay={2000}>
+                  <div className="flex items-center justify-between rounded-lg bg-primary-50 px-3 py-2">
+                    <span className="flex items-center gap-1 text-xs font-bold text-primary-800">
+                      <TrendingUp className="h-3.5 w-3.5" /> Profit
+                    </span>
+                    <span className="text-lg font-extrabold text-primary-900">
+                      <Flip from="₹0" to="₹34,050" at={2600} />
+                    </span>
+                  </div>
+                </In>
+              </MockCard>
+            </In>
+          </MockScreen>
+        ),
+      },
+      {
+        title: 'Search, filter and download',
+        say: 'Back in Garage Expenses, pick This Month, Last Month or any dates, search a note, and download the list as Excel or PDF for your accountant.',
+        screen: () => (
+          <MockScreen title="Garage Expenses">
+            <div className="flex flex-wrap gap-1.5">
+              <MockChip label="This Month" />
+              <MockChip label="Last Month" pickAt={500} />
+              <MockChip label="3 Months" />
+            </div>
+            <In delay={1300}>
+              <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900">
+                <Search className="h-3.5 w-3.5 text-slate-400" />
+                <Typed text="rent" delay={1500} />
+              </div>
+            </In>
+            <In delay={2000}>
+              <MockCard className="flex items-center gap-2.5 py-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                  <HomeIcon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-slate-900">Rent</p>
+                  <p className="truncate text-[10px] text-slate-500">November rent · 01-Nov-2026</p>
+                </div>
+                <p className="text-xs font-extrabold text-slate-900">₹12,000</p>
+              </MockCard>
+            </In>
+            <In delay={2400}>
+              <div className="grid grid-cols-2 gap-2">
+                <MockButton tone="outline" icon={<FileSpreadsheet className="h-4 w-4 text-emerald-600" />}>
+                  Excel
+                </MockButton>
+                <MockButton tone="outline" tapAt={3000} icon={<FileDown className="h-4 w-4 text-red-600" />}>
+                  PDF
+                </MockButton>
+              </div>
+            </In>
+            <Toast text="Report downloaded" delay={3800} />
+          </MockScreen>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'stock',
+    title: 'Spare parts stock',
+    icon: Boxes,
+    isNew: true,
+    blurb: 'Know what is on the shelf — job cards take parts out.',
+    steps: [
+      {
+        title: 'Add each part once, with its stock',
+        say: 'Open Spare Parts and tap Add Part. Type the name, pick how it is counted, like Piece or Litre, the selling price and how many you have. Warn me at tells you when it is running low.',
+        ms: 7500,
+        screen: () => (
+          <div className="relative h-full bg-slate-900/50 pt-10">
+            <In className="h-full rounded-t-2xl bg-white p-4">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-extrabold text-slate-900">Add Spare Part</p>
+                  <span className="text-xs text-slate-400">✕</span>
+                </div>
+                <MockField label="Part name *" value="Engine Oil 5W-30" delay={400} />
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold text-slate-600">Counted in *</p>
+                  <div className="flex gap-1.5">
+                    <MockChip label="Piece" />
+                    <MockChip label="Litre" pickAt={1700} />
+                    <MockChip label="Set" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <MockField label="Selling price *" value="₹ 450" delay={2700} />
+                  <MockField label="Purchase price" value="₹ 380" delay={3300} />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <MockField label="Stock in hand" value="20" delay={3900} />
+                  <MockField label="Warn me at" value="5" delay={4300} />
+                </div>
+                <MockButton tapAt={5000} icon={<Check className="h-4 w-4" />}>
+                  Save Part
+                </MockButton>
+              </div>
+            </In>
+            <Toast text="Part added" delay={5700} />
+          </div>
+        ),
+      },
+      {
+        title: 'New stock came in? Tap “+ Stock”',
+        say: 'When new parts arrive, tap plus Stock on the part. Type how many came and the price you paid. Keep Also add to Garage Expenses ticked, so the purchase counts in your profit too.',
+        ms: 7500,
+        screen: () => (
+          <div className="relative h-full bg-slate-900/50 pt-12">
+            <In className="h-full rounded-t-2xl bg-white p-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-extrabold text-slate-900">Add Stock · Oil Filter</p>
+                  <span className="text-xs text-slate-400">✕</span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                  <span className="text-slate-500">In stock</span>
+                  <span className="font-extrabold text-slate-900">
+                    <Flip from="2 pc" to="12 pc" at={4400} className="text-emerald-700" />
+                  </span>
+                </div>
+                <MockField label="Quantity received *" value="10" delay={600} />
+                <MockField label="Price paid per pc *" value="₹ 180" delay={1400} />
+                <In delay={2200}>
+                  <div className="flex items-start gap-2 rounded-lg border border-slate-200 p-2.5 text-xs">
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-primary-600 text-white">
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
+                    <span>
+                      <span className="flex items-center gap-1 font-semibold text-slate-800">
+                        <ReceiptIndianRupee className="h-3.5 w-3.5 text-accent-500" /> Also add to Garage Expenses
+                      </span>
+                      <span className="text-[10px] text-slate-500">Saved as a Spare Parts expense — ₹1,800</span>
+                    </span>
+                  </div>
+                </In>
+                <MockButton tone="success" tapAt={3500} icon={<Plus className="h-4 w-4" />}>
+                  Add Stock
+                </MockButton>
+              </div>
+            </In>
+            <Toast text="Stock added" delay={4600} />
+          </div>
+        ),
+      },
+      {
+        title: 'On the job card, pick the part — stock goes down by itself',
+        say: 'While adding an item on a job card, type the part name and pick it from the list. It shows how many are left. Save the job card, and the stock goes down by itself.',
+        ms: 8000,
+        screen: () => (
+          <div className="relative h-full bg-slate-900/50 pt-14">
+            <In className="h-full rounded-t-2xl bg-white p-4">
+              <div className="space-y-3">
+                <p className="text-sm font-extrabold text-slate-900">Add Item · JC-0143</p>
+                <div>
+                  <p className="mb-1 text-[11px] font-semibold text-slate-600">Description *</p>
+                  <div className="flex h-9 items-center gap-2 rounded-lg border border-primary-400 bg-white px-3 text-sm text-slate-900">
+                    <Boxes className="h-4 w-4 text-emerald-600" />
+                    <Typed text="Engine oil" delay={400} />
+                  </div>
+                </div>
+                <In delay={1300}>
+                  <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white text-xs shadow-lg">
+                    <div className="flex items-center justify-between bg-primary-50 px-3 py-2">
+                      <span className="font-semibold text-slate-900">Engine Oil 5W-30</span>
+                      <span className="text-[10px] text-slate-500">20 L left · ₹450</span>
+                    </div>
+                    <div className="flex items-center justify-between px-3 py-2 text-slate-600">
+                      <span>Engine Oil 10W-40</span>
+                      <span className="text-[10px] text-red-600">Out of stock</span>
+                    </div>
+                    <Tap delay={1900} className="-bottom-1 right-24" />
+                  </div>
+                </In>
+                <In delay={2600}>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    <Boxes className="h-3 w-3" /> From stock · 20 L left
+                  </span>
+                </In>
+                <div className="grid grid-cols-2 gap-2">
+                  <MockField label="Qty *" value="3.5" delay={3000} />
+                  <MockField label="Rate *" value="₹ 450" />
+                </div>
+                <In delay={4200}>
+                  <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                    <span className="text-slate-500">After saving the job card</span>
+                    <span className="font-extrabold">
+                      <Flip from="20 L" to="16.5 L" at={5000} className="text-amber-700" />
+                    </span>
+                  </div>
+                </In>
+              </div>
+            </In>
+          </div>
+        ),
+      },
+      {
+        title: 'Running low? The dashboard tells you',
+        say: 'Parts at or below your warning level show on the dashboard under Parts running low. Tap plus Stock right there when new stock arrives.',
+        screen: () => (
+          <MockScreen title="Dashboard" footer={<BottomMenu active="Dashboard" />}>
+            <In>
+              <div className="rounded-xl border border-amber-200 bg-white p-3 shadow-sm">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                    <AlertTriangle className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Parts running low</p>
+                    <p className="text-[10px] text-slate-500">2 parts need stock</p>
+                  </div>
+                </div>
+                {(
+                  [
+                    ['Oil Filter', '2 pc left', 'Low', 'amber', 'text-amber-700'],
+                    ['Brake Pad Set', '0 set left', 'Out of stock', 'red', 'text-red-600'],
+                  ] as [string, string, string, MockToneKey, string][]
+                ).map(([name, left, label, tone, text], i) => (
+                  <In key={name} delay={500 + i * 400}>
+                    <div className="flex items-center justify-between border-t border-slate-100 py-2">
+                      <div>
+                        <p className="text-xs font-semibold text-slate-900">{name}</p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[10px]">
+                          <span className={cn('font-semibold', text)}>{left}</span>
+                          <MockBadge label={label} tone={tone} />
+                        </p>
+                      </div>
+                      <span className="relative inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-600 px-2 text-[11px] font-semibold text-white">
+                        <Plus className="h-3 w-3" /> Stock
+                        {i === 0 && <Tap delay={1800} className="-bottom-5 -right-1" />}
+                      </span>
+                    </div>
+                  </In>
+                ))}
+              </div>
+            </In>
+          </MockScreen>
+        ),
+      },
+      {
+        title: 'Sold Spare Parts: which part went to which car',
+        say: 'Open Spare Parts, then Sold Spare Parts. See every part you sold, on which job card, for which customer and which car, with the total. Tap a part to see only that part.',
+        ms: 7500,
+        screen: () => (
+          <MockScreen title="Sold Spare Parts">
+            <div className="grid grid-cols-2 gap-2">
+              <Stat label="Parts Sale" value="₹18,250" tone="text-emerald-700" delay={200} />
+              <Stat label="Job Cards" value="23" tone="text-primary-700" delay={400} />
+            </div>
+            {[
+              ['Engine Oil 5W-30', '3.5 L × ₹450', '₹1,575', 'JC-0143', 'Amit Shah', 'GJ01AB1234'],
+              ['Oil Filter', '1 pc × ₹250', '₹250', 'JC-0143', 'Amit Shah', 'GJ01AB1234'],
+              ['Brake Pad Set', '1 set × ₹1,800', '₹1,800', 'JC-0140', 'Neha Joshi', 'GJ27CD5678'],
+            ].map(([part, qty, amount, jc, name, plate], i) => (
+              <In key={part + jc} delay={700 + i * 400}>
+                <MockCard className="space-y-1.5 py-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1 text-xs font-bold text-slate-900">
+                        <Package className="h-3.5 w-3.5 text-primary-600" /> {part}
+                      </p>
+                      <p className="text-[10px] text-slate-500">{qty}</p>
+                    </div>
+                    <p className="text-xs font-extrabold text-slate-900">{amount}</p>
+                  </div>
+                  <p className="flex items-center gap-1.5 rounded-md bg-slate-50 px-2 py-1 text-[10px] text-slate-600">
+                    <span className="font-bold text-primary-600">{jc}</span> · {name} ·
+                    <span className="font-mono font-semibold">{plate}</span>
+                  </p>
+                </MockCard>
+              </In>
+            ))}
           </MockScreen>
         ),
       },

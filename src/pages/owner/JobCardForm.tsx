@@ -70,6 +70,13 @@ interface VehicleState {
   fuelType: string
 }
 
+/** A 409 from the API saying a part on the card does not have enough stock. */
+function isStockShortage(cause: unknown): cause is ApiError {
+  if (!(cause instanceof ApiError) || cause.status !== 409) return false
+  const payload = cause.payload as { data?: { code?: string } } | null
+  return payload?.data?.code === 'INSUFFICIENT_STOCK'
+}
+
 const EMPTY_CUSTOMER: CustomerState = { id: '', name: '', mobile: '' }
 const EMPTY_VEHICLE: VehicleState = { id: '', name: '', number: '', type: '', fuelType: '' }
 
@@ -169,6 +176,24 @@ export function JobCardForm() {
    */
   const savedItemIds = useRef<Set<string>>(new Set())
 
+  /** The parts the saved card already holds, so the dialog knows what it may reuse. */
+  const savedLines = useRef<{ sparePartId: string | null; qty: number }[]>([])
+
+  /**
+   * How much of a part this card can take beyond the shelf stock: what the
+   * saved card already took of it (it goes back if those lines change), less
+   * what the form's other lines are asking for.
+   */
+  const stockAdjust = (sparePartId: string, lineId: string | null) => {
+    const held = savedLines.current
+      .filter((line) => line.sparePartId === sparePartId)
+      .reduce((sum, line) => sum + line.qty, 0)
+    const others = items
+      .filter((line) => line.id !== lineId && line.sparePartId === sparePartId)
+      .reduce((sum, line) => sum + line.qty, 0)
+    return held - others
+  }
+
   // Line items live only in this form until it is saved, so a running counter
   // is all the key they need.
   const itemSeq = useRef(0)
@@ -214,7 +239,17 @@ export function JobCardForm() {
 
     const lines = card.items ?? []
     savedItemIds.current = new Set(lines.map((item) => item.id))
-    setItems(lines.map(({ id, description, qty, rate }) => ({ id, description, qty, rate })))
+    savedLines.current = lines.map(({ sparePartId, qty }) => ({ sparePartId: sparePartId ?? null, qty }))
+    setItems(
+      lines.map(({ id, description, qty, rate, sparePartId, sparePart }) => ({
+        id,
+        description,
+        qty,
+        rate,
+        sparePartId: sparePartId ?? null,
+        part: sparePart ? { name: sparePart.name, unit: sparePart.unit } : null,
+      })),
+    )
     setDiscount(card.discount ? String(card.discount) : '')
   }
 
@@ -385,6 +420,7 @@ export function JobCardForm() {
     const editing = itemModal.item
     if (editing) {
       setItems((prev) => prev.map((i) => (i.id === editing.id ? { ...i, ...draft } : i)))
+      clearError('items')
       return
     }
     itemSeq.current += 1
@@ -392,10 +428,16 @@ export function JobCardForm() {
     clearError('items')
   }
 
-  const patchItem = (id: string, patch: Partial<Pick<JobLineItem, 'qty' | 'rate'>>) =>
+  // Changing the lines answers a "not enough stock" message, so it goes.
+  const patchItem = (id: string, patch: Partial<Pick<JobLineItem, 'qty' | 'rate'>>) => {
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)))
+    clearError('items')
+  }
 
-  const removeItem = (id: string) => setItems((prev) => prev.filter((i) => i.id !== id))
+  const removeItem = (id: string) => {
+    setItems((prev) => prev.filter((i) => i.id !== id))
+    clearError('items')
+  }
 
   /** A card being sent on needs the lot. */
   const validate = () => {
@@ -457,7 +499,14 @@ export function JobCardForm() {
     // A reading nobody took is left out rather than written to the vehicle as 0.
     ...(currentKm.trim() ? { currentKm: Number(currentKm) } : {}),
     description: complaint.trim(),
-    items: items.map(({ description, qty, rate }) => ({ description, qty, rate })),
+    items: items.map(({ description, qty, rate, sparePartId }) => ({
+      description,
+      qty,
+      rate,
+      // Only a line picked from stock names a part; every other line is sent
+      // exactly as it always was.
+      ...(sparePartId ? { sparePartId } : {}),
+    })),
     // The capped figure the summary shows, so what is saved is what was seen.
     discount: totals.discount,
   })
@@ -472,8 +521,12 @@ export function JobCardForm() {
     // Blank leaves the vehicle's reading as it stands rather than zeroing it.
     ...(currentKm.trim() ? { currentKm: Number(currentKm) } : {}),
     description: complaint.trim(),
-    items: items.map(({ id, description, qty, rate }) =>
-      savedItemIds.current.has(id) ? { id, description, qty, rate } : { description, qty, rate },
+    items: items.map(({ id, description, qty, rate, sparePartId }) =>
+      savedItemIds.current.has(id)
+        ? // A saved line always says which part it has now, so taking a part off
+          // a line (null) puts its stock back.
+          { id, description, qty, rate, sparePartId: sparePartId ?? null }
+        : { description, qty, rate, ...(sparePartId ? { sparePartId } : {}) },
     ),
     discount: totals.discount,
   })
@@ -493,6 +546,7 @@ export function JobCardForm() {
       const message =
         cause instanceof ApiError ? cause.message : 'Could not update the job card. Please try again.'
       if (cause instanceof ApiError) applyFieldErrors(cause.fieldErrors)
+      if (isStockShortage(cause)) setErrors((prev) => ({ ...prev, items: message }))
       toast(message, 'error')
       setSaving(false)
     }
@@ -511,7 +565,7 @@ export function JobCardForm() {
       } catch (cause) {
         // The number was a suggestion, not a reservation: another desk saving
         // first is a 409, and the fix is simply the next number along.
-        if (!(cause instanceof ApiError) || cause.status !== 409) throw cause
+        if (!(cause instanceof ApiError) || cause.status !== 409 || isStockShortage(cause)) throw cause
         const { jobNumber } = await getJobNumber()
         await createJobCard(buildPayload(jobNumber))
       }
@@ -521,7 +575,10 @@ export function JobCardForm() {
     } catch (cause) {
       const message =
         cause instanceof ApiError ? cause.message : 'Could not save the job card. Please try again.'
-      if (cause instanceof ApiError) {
+      if (isStockShortage(cause)) {
+        // Not enough of a part: say so under the lines, where it can be fixed.
+        setErrors((prev) => ({ ...prev, items: message }))
+      } else if (cause instanceof ApiError) {
         applyFieldErrors(cause.fieldErrors)
         // A number this garage has now used is no longer the one to offer.
         if (cause.status === 409) reloadJobNumber()
@@ -912,6 +969,7 @@ export function JobCardForm() {
       <JobItemModal
         open={itemModal.open}
         item={itemModal.item}
+        stockAdjust={stockAdjust}
         onSave={saveItem}
         onClose={() => setItemModal({ open: false, item: null })}
       />

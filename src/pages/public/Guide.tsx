@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   BarChart3,
+  Boxes,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -10,10 +11,13 @@ import {
   MessageCircle,
   Pause,
   Play,
+  ReceiptIndianRupee,
   RotateCcw,
   Share2,
   ShieldCheck,
   Smartphone,
+  Sparkles,
+  TrendingUp,
   Volume2,
   VolumeX,
   Wallet,
@@ -67,6 +71,16 @@ const BENEFITS: { icon: LucideIcon; title: string; text: string }[] = [
     text: 'See this month’s revenue and download it as Excel or a PDF with your garage name.',
   },
   {
+    icon: TrendingUp,
+    title: 'See your real profit',
+    text: 'Note what the garage spends — rent, parts, electricity, tea. The dashboard shows what is left after costs and salaries.',
+  },
+  {
+    icon: Boxes,
+    title: 'Know what is on the shelf',
+    text: 'Parts on a job card come out of stock by themselves, and you are told before a part runs out.',
+  },
+  {
     icon: Smartphone,
     title: 'Works on your phone',
     text: 'Use it at the counter on your mobile, or on a computer in the office — same account.',
@@ -75,6 +89,41 @@ const BENEFITS: { icon: LucideIcon; title: string; text: string }[] = [
     icon: ShieldCheck,
     title: 'Safe and private',
     text: 'Your account is verified with your mobile number. Only you can see your garage data.',
+  },
+]
+
+/** The newest features, each with the lesson that shows it. */
+const NEW_FEATURES: {
+  id: string
+  icon: LucideIcon
+  tile: string
+  title: string
+  text: string
+  points: string[]
+}[] = [
+  {
+    id: 'expenses',
+    icon: ReceiptIndianRupee,
+    tile: 'bg-rose-50 text-rose-600',
+    title: 'Garage expenses & profit',
+    text: 'Note every rupee the garage spends and see what you really made — not just what came in.',
+    points: [
+      'Tap what it was for, type the amount — saved',
+      'Salaries counted in from Manage Salary',
+      'Profit for 7 days, 30 days, 3 months, 6 months or a year',
+    ],
+  },
+  {
+    id: 'stock',
+    icon: Boxes,
+    tile: 'bg-sky-50 text-sky-600',
+    title: 'Spare parts stock',
+    text: 'Keep your parts with their stock. Job cards take parts out by themselves, and you see which part went to which car.',
+    points: [
+      'Pick a part on the job card — stock goes down',
+      '+ Stock also saves the purchase as an expense',
+      'Parts running low shown on the dashboard',
+    ],
   },
 ]
 
@@ -95,6 +144,21 @@ const FAQ: FaqItem[] = [
     question: 'The customer paid only half. What do I do?',
     answer:
       'Tap Collect, choose Half (or type the amount) and tap Receive. The job card shows Partial until the rest is paid.',
+  },
+  {
+    question: 'Where do I note rent, electricity or tea expenses?',
+    answer:
+      'Open Garage Expenses and tap Add Expense. Tap what it was for, type the amount and save. Staff salaries are counted from Manage Salary by themselves, so do not add them twice.',
+  },
+  {
+    question: 'Do I have to keep spare parts stock?',
+    answer:
+      'No, it is optional. If you add your parts under Spare Parts, picking one on a job card takes it out of stock. You can still type any item or labour on a job card without stock.',
+  },
+  {
+    question: 'I bought new parts. Do I add an expense too?',
+    answer:
+      'No need. Tap + Stock on the part and keep “Also add to Garage Expenses” ticked — the stock goes up and the purchase is saved as a Spare Parts expense in one go.',
   },
   {
     question: 'I forgot my password.',
@@ -134,7 +198,7 @@ export function Guide() {
   usePageMeta({
     title: 'How to use GaragePilot — step-by-step guide',
     description:
-      'A short animated guide for garage owners: register, log in, add customers and vehicles, create job cards, collect payments and download reports.',
+      'A short animated guide for garage owners: register, log in, add customers and vehicles, create job cards, collect payments, track garage expenses and profit, keep spare parts stock and download reports.',
   })
 
   const { toast } = useToast()
@@ -271,7 +335,7 @@ export function Guide() {
         eyebrow="Step-by-step guide"
         title="How to use"
         highlight="GaragePilot"
-        lead="Watch short animated clips that show every step — from creating your account to collecting payment. No training needed."
+        lead="Watch short animated clips that show every step — from creating your account to collecting payment, noting expenses and keeping your spare parts stock. No training needed."
       >
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button size="lg" variant="accent" leftIcon={<Play className="h-5 w-5" />} onClick={() => watchTour(0)}>
@@ -334,8 +398,23 @@ export function Guide() {
                           {done && !active ? <CheckCircle2 className="h-4 w-4" /> : <CIcon className="h-4 w-4" />}
                         </span>
                         <span className="min-w-0">
-                          <span className={cn('block text-[11px] font-semibold', active ? 'text-blue-100' : 'text-slate-400')}>
+                          <span
+                            className={cn(
+                              'flex items-center gap-1.5 text-[11px] font-semibold',
+                              active ? 'text-blue-100' : 'text-slate-400',
+                            )}
+                          >
                             Lesson {i + 1}
+                            {c.isNew && (
+                              <span
+                                className={cn(
+                                  'rounded-full px-1.5 py-px text-[9px] font-bold uppercase tracking-wide',
+                                  active ? 'bg-white/25 text-white' : 'bg-accent-100 text-accent-700',
+                                )}
+                              >
+                                New
+                              </span>
+                            )}
                           </span>
                           <span className="block whitespace-nowrap text-sm font-bold lg:whitespace-normal">{c.title}</span>
                         </span>
@@ -451,8 +530,54 @@ export function Guide() {
         </div>
       </Section>
 
+      {/* --------------------------------------------------- new in the app */}
+      <Section tone="tinted" labelledBy="new-title">
+        <SectionHeading
+          id="new-title"
+          eyebrow="New in GaragePilot"
+          title="Expenses and spare parts,"
+          highlight="now in the app"
+          lead="Two new lessons for the two newest features. Tap Watch to play one."
+        />
+        <div className="mx-auto mt-10 grid max-w-5xl gap-5 md:grid-cols-2">
+          {NEW_FEATURES.map((f, i) => (
+            <Reveal key={f.id} delay={i * 120} className="h-full">
+              <div className="flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+                <div className="flex items-start justify-between gap-3">
+                  <span className={cn('flex h-12 w-12 items-center justify-center rounded-2xl', f.tile)}>
+                    <f.icon className="h-6 w-6" />
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-700">
+                    <Sparkles className="h-3 w-3" /> New
+                  </span>
+                </div>
+                <h3 className="mt-4 text-lg font-extrabold text-primary-950">{f.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{f.text}</p>
+                <ul className="mt-4 space-y-2">
+                  {f.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2 text-sm text-slate-700">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-auto pt-6">
+                  <Button
+                    fullWidth
+                    leftIcon={<Play className="h-4 w-4" />}
+                    onClick={() => watchTour(GUIDE_CHAPTERS.findIndex((c) => c.id === f.id))}
+                  >
+                    Watch the lesson
+                  </Button>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
       {/* ----------------------------------------------------- the benefits */}
-      <Section tone="tinted" labelledBy="benefits-title">
+      <Section labelledBy="benefits-title">
         <SectionHeading
           id="benefits-title"
           eyebrow="Why garages use it"
@@ -460,7 +585,7 @@ export function Guide() {
           highlight="for you"
           lead="Less writing, fewer phone calls, and you always know where your money is."
         />
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BENEFITS.map((b, i) => (
             <Reveal key={b.title} delay={i * 80}>
               <div className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -476,7 +601,7 @@ export function Guide() {
       </Section>
 
       {/* --------------------------------------------------- the day, short */}
-      <Section labelledBy="daily-title">
+      <Section tone="tinted" labelledBy="daily-title">
         <SectionHeading
           id="daily-title"
           eyebrow="Remember this"
@@ -511,7 +636,7 @@ export function Guide() {
       </Section>
 
       {/* ---------------------------------------------------------- answers */}
-      <Section tone="tinted" labelledBy="faq-title">
+      <Section labelledBy="faq-title">
         <SectionHeading id="faq-title" eyebrow="Questions" title="Common questions" />
         <div className="mx-auto mt-8 max-w-3xl">
           <FaqList items={FAQ} />
