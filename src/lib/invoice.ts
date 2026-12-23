@@ -212,9 +212,10 @@ export function drawHeader(
   const garageName = value(garage.name) === EMPTY ? 'Garage' : String(garage.name).trim()
   doc.text(garageName, layout.leftEdge, 40, { size: 20, weight: 'bold', color: PAPER })
 
+  // Until the owner fills in their own name it is the garage's: not printed twice.
   const owner = [garage.ownerName, garage.city]
     .map((part) => part?.trim())
-    .filter(Boolean)
+    .filter((part) => part && part !== garageName)
     .join(', ')
   if (owner) doc.text(owner, layout.leftEdge, 58, { size: 9.5, color: hex('#94a3b8') })
 
