@@ -198,7 +198,9 @@ export function buildPdfReport<T>(
   // The garage on the right: its name big, then who and how to reach them.
   const right = W - MARGIN
   const garage = owner?.garageName?.trim()
-  const contact = [owner?.ownerName, owner?.mobileNumber ? `+91 ${owner.mobileNumber}` : null]
+  // Until the owner fills in their own name it is the garage's: not printed twice.
+  const ownerName = owner?.ownerName?.trim()
+  const contact = [ownerName === garage ? null : ownerName, owner?.mobileNumber ? `+91 ${owner.mobileNumber}` : null]
     .filter(Boolean)
     .join('  |  ')
   const where = [owner?.city, owner?.email].filter(Boolean).join('  |  ')

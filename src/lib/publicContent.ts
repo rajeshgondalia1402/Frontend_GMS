@@ -228,7 +228,7 @@ export const howItWorks: HowItWorksStep[] = [
   {
     title: 'Create your garage account',
     description:
-      'Owner name, mobile number, garage name, city and a password. Email is optional, and no card details are asked for.',
+      'Mobile number, garage name, city and a password. No card details are asked for.',
   },
   {
     title: 'Verify your mobile number',

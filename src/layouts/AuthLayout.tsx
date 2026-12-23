@@ -10,9 +10,9 @@ const COPY: Record<string, ShowcaseCopy> = {
     subtitle: 'Pick up every open job card, pending payment and customer exactly where your team left them.',
   },
   '/register': {
-    eyebrow: '30-day free trial',
-    title: 'Run your whole garage from one dashboard.',
-    subtitle: 'Job cards, billing, customers, staff and reports — set up in minutes, built for busy service bays.',
+    eyebrow: 'પહેલો મહિનો ફ્રી',
+    title: 'આખું ગેરેજ, એક જ મોબાઈલમાં.',
+    subtitle: 'જોબ કાર્ડ, બિલ, ગ્રાહક, સ્ટાફ અને રિપોર્ટ — થોડી જ મિનિટમાં ચાલુ. Job cards, billing and reports in one app.',
   },
   '/forgot-password': {
     eyebrow: 'Account recovery',
@@ -63,7 +63,7 @@ export function AuthLayout() {
         </div>
 
         <div className="flex flex-1 items-start justify-center px-4 lg:items-center lg:px-10 lg:py-10">
-          <div className="-mt-6 w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-xl shadow-slate-900/5 ring-1 ring-slate-200/70 sm:p-8 lg:mt-0 lg:rounded-none lg:p-0 lg:shadow-none lg:ring-0">
+          <div className="relative z-10 -mt-6 w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-xl shadow-slate-900/5 ring-1 ring-slate-200/70 sm:p-8 lg:mt-0 lg:rounded-none lg:p-0 lg:shadow-none lg:ring-0">
             <Outlet />
           </div>
         </div>
