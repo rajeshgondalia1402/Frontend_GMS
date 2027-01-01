@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
+  ArrowRight,
   BarChart3,
   Boxes,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   Copy,
+  ListVideo,
   MessageCircle,
   Pause,
   Play,
@@ -24,9 +26,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Button, useToast } from '@/components/ui'
-import { getLang, t } from '@/i18n'
+import { getLang, t, type Lang } from '@/i18n'
 import { CtaBand, FaqList, PageHero, Reveal, Section, SectionHeading, type FaqItem } from '@/components/public'
 import { PhoneFrame } from '@/components/guide/GuideMock'
+import { GuideVideos, type Clip, type VideoKind } from '@/components/guide/GuideVideos'
 import { GUIDE_CHAPTERS, GUIDE_STEP_MS } from '@/components/guide/guideChapters'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { useTrialDays } from '@/hooks/useTrialDays'
@@ -43,6 +46,9 @@ function stepDuration(ms: number | undefined, say: string, speaking: boolean) {
   if (!speaking) return base
   return Math.max(base, say.split(/\s+/).length * 420 + 1500)
 }
+
+const wasReloaded = () =>
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
 
 function guideUrl(chapterId?: string) {
   const url = new URL('/guide', window.location.origin)
@@ -124,7 +130,7 @@ const NEW_FEATURES: {
     text: 'Keep your parts with their stock. Job cards take parts out by themselves, and you see which part went to which car.',
     points: [
       'Pick a part on the job card — stock goes down',
-      '+ Stock also saves the purchase as an expense',
+      'Add Stock also saves the purchase as an expense',
       'Parts running low shown on the dashboard',
     ],
   },
@@ -141,17 +147,17 @@ const faqFor = (trialDays: number): FaqItem[] => [
   },
   {
     question: 'What if the customer has no vehicle with them today?',
-    answer: 'Tap “Save, add vehicle later” while adding the customer. You can add the vehicle any time from their page.',
+    answer: 'Tap “Save only” while adding the customer. You can add the vehicle any time from their page.',
   },
   {
     question: 'The customer paid only half. What do I do?',
     answer:
-      'Tap Collect, choose Half (or type the amount) and tap Receive. The job card shows Partial until the rest is paid.',
+      'Tap Collect, choose Half (or type the amount) and tap Receive. The job card shows Partial Paid until the rest is paid.',
   },
   {
     question: 'Where do I note rent, electricity or tea expenses?',
     answer:
-      'Open Garage Expenses and tap Add Expense. Tap what it was for, type the amount and save. Staff salaries are counted from Manage Salary by themselves, so do not add them twice.',
+      'Open Garage Expenses and tap Add. Tap what it was for, type the amount and save. Staff salaries are counted from Manage Salary by themselves, so do not add them twice.',
   },
   {
     question: 'Do I have to keep spare parts stock?',
@@ -161,7 +167,7 @@ const faqFor = (trialDays: number): FaqItem[] => [
   {
     question: 'I bought new parts. Do I add an expense too?',
     answer:
-      'No need. Tap + Stock on the part and keep “Also add to Garage Expenses” ticked — the stock goes up and the purchase is saved as a Spare Parts expense in one go.',
+      'No need. Tap Add Stock on the part and keep “Also add to Garage Expenses” ticked — the stock goes up and the purchase is saved as a Spare Parts expense in one go.',
   },
   {
     question: 'I forgot my password.',
@@ -220,17 +226,30 @@ export function Guide() {
   /** Bumped to replay the current clip from its start. */
   const [run, setRun] = useState(0)
   const [watched, setWatched] = useState<Set<string>>(() => new Set())
+  /** The whole tour runs on by itself; one picked lesson stops at its end. */
+  const [tour, setTour] = useState(false)
+  /** The open lesson has just played to its end. */
+  const [finished, setFinished] = useState(false)
   const playerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const finishedRef = useRef<HTMLDivElement>(null)
   const lessonsRef = useRef<HTMLElement>(null)
+
+  /** The demo video follows the page's language until the visitor picks one. */
+  const [videoLang, setVideoLang] = useState<Lang>(getLang)
+  const [clip, setClip] = useState<Clip | null>(null)
+  const videoRef = useRef<HTMLDivElement>(null)
 
   const current = GUIDE_CHAPTERS[chapter]
   const currentStep = current.steps[step]
   const duration = stepDuration(currentStep.ms, currentStep.say, speaking)
+  const nextLesson = GUIDE_CHAPTERS[chapter + 1]
   const isLast = chapter === GUIDE_CHAPTERS.length - 1 && step === current.steps.length - 1
 
   const goTo = useCallback((c: number, s = 0) => {
     setChapter(c)
     setStep(s)
+    setFinished(false)
     setRun((r) => r + 1)
   }, [])
 
@@ -240,9 +259,22 @@ export function Guide() {
       return
     }
     setWatched((w) => new Set(w).add(current.id))
-    if (chapter < GUIDE_CHAPTERS.length - 1) goTo(chapter + 1, 0)
-    else setPlaying(false)
-  }, [chapter, current, goTo, step])
+    // Someone who came for one answer gets it and stops there — unless they
+    // started the whole tour, or asked for the next lesson themselves.
+    if (chapter < GUIDE_CHAPTERS.length - 1 && (tour || !playing)) goTo(chapter + 1, 0)
+    else {
+      setPlaying(false)
+      setFinished(true)
+    }
+  }, [chapter, current, goTo, playing, step, tour])
+
+  const playLesson = (i: number) => {
+    setTour(false)
+    goTo(i, 0)
+    setPlaying(true)
+    // On a phone, bring the clip and its buttons onto one screen.
+    if (window.innerWidth < 768) stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   const prev = () => {
     if (step > 0) goTo(chapter, step - 1)
@@ -258,6 +290,11 @@ export function Guide() {
     if (!strip || !item || strip.scrollWidth <= strip.clientWidth) return
     strip.scrollTo({ left: item.offsetLeft - 16, behavior: 'smooth' })
   }, [chapter])
+
+  // A short phone may have the "what next" card below its edge.
+  useEffect(() => {
+    if (finished) finishedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [finished])
 
   // Auto-advance while playing.
   useEffect(() => {
@@ -295,10 +332,51 @@ export function Guide() {
     if (canSpeak()) window.speechSynthesis.cancel()
   }, [])
 
-  const watchTour = (from = 0) => {
-    goTo(from, 0)
+  // The video and the lessons never play over each other.
+  useEffect(() => {
+    if (playing || speaking) setClip(null)
+  }, [playing, speaking])
+
+  const playVideo = (kind: VideoKind, start = 0) => {
+    setPlaying(false)
+    setSpeaking(false)
+    setClip((c) => ({ kind, start, run: (c?.run ?? 0) + 1 }))
+    // A topic button can be well below the player on a phone.
+    if (kind === 'full') videoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  const changeVideoLang = (lang: Lang) => {
+    if (lang === videoLang) return
+    setVideoLang(lang)
+    // Carry on in the new language, from the beginning.
+    setClip((c) => c && { ...c, start: 0, run: c.run + 1 })
+  }
+
+  // A link to one lesson (`/guide?c=payment`) opens at that lesson, past the
+  // videos. Reloading the page, e.g. to change its language, stays at the top.
+  const { key: locationKey } = useLocation()
+  const openAtLesson = useRef(startAt > 0 && !(locationKey === 'default' && wasReloaded()))
+  useEffect(() => {
+    if (!openAtLesson.current) return
+    const timer = window.setTimeout(() => {
+      openAtLesson.current = false
+      playerRef.current?.scrollIntoView({ block: 'start' })
+    }, 100)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  const scrollToPlayer = () => playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  const watchTour = () => {
+    setTour(true)
+    goTo(0, 0)
     setPlaying(true)
-    playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    scrollToPlayer()
+  }
+
+  const watchLesson = (id: string) => {
+    playLesson(GUIDE_CHAPTERS.findIndex((c) => c.id === id))
+    if (window.innerWidth >= 768) scrollToPlayer()
   }
 
   const share = async () => {
@@ -349,9 +427,16 @@ export function Guide() {
         lead="Watch short animated clips that show every step — from creating your account to collecting payment, noting expenses and keeping your spare parts stock. No training needed."
       >
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button size="lg" variant="accent" leftIcon={<Play className="h-5 w-5" />} onClick={() => watchTour(0)}>
-            Watch the full tour
+          <Button size="lg" variant="accent" leftIcon={<Play className="h-5 w-5" />} onClick={() => playVideo('full')}>
+            Watch the demo video
           </Button>
+          <button
+            type="button"
+            onClick={watchTour}
+            className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20"
+          >
+            <ListVideo className="h-5 w-5" /> Step-by-step lessons
+          </button>
           <a
             href={whatsappHref}
             target="_blank"
@@ -369,18 +454,26 @@ export function Guide() {
         </p>
       </PageHero>
 
+      <GuideVideos
+        lang={videoLang}
+        onLangChange={changeVideoLang}
+        clip={clip}
+        onPlay={playVideo}
+        playerRef={videoRef}
+      />
+
       {/* ------------------------------------------------------- the player */}
-      <Section id="tour" labelledBy="tour-title">
+      <Section id="tour" tone="tinted" labelledBy="tour-title">
         <div ref={playerRef} className="scroll-mt-24">
           <SectionHeading
             id="tour-title"
-            eyebrow="Watch & learn"
-            title="Pick a lesson or press play"
-            lead="Each lesson plays by itself. Pause any time, or tap Next to go at your own speed."
+            eyebrow="Help for daily use"
+            title="Stuck on one step? Find it here"
+            lead="Already using GaragePilot? Pick a topic and see it step by step."
           />
 
           {/* Lessons — chips on a phone, a list on a computer. */}
-          <div className="mt-8 grid gap-6 lg:grid-cols-[17rem_1fr]">
+          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[17rem_1fr]">
             <nav ref={lessonsRef} aria-label="Lessons" className="relative -mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
               <ol className="flex gap-2 lg:flex-col">
                 {GUIDE_CHAPTERS.map((c, i) => {
@@ -391,7 +484,7 @@ export function Guide() {
                     <li key={c.id} className="shrink-0">
                       <button
                         type="button"
-                        onClick={() => goTo(i, 0)}
+                        onClick={() => playLesson(i)}
                         aria-current={active ? 'step' : undefined}
                         className={cn(
                           'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
@@ -436,9 +529,26 @@ export function Guide() {
               </ol>
             </nav>
 
-            <div className="grid items-start gap-6 rounded-3xl border border-slate-200 bg-gradient-to-b from-slate-50 to-primary-50/40 p-4 sm:p-6 md:grid-cols-[minmax(0,320px)_1fr] md:gap-8">
+            <div ref={stageRef} className="grid min-w-0 grid-cols-[minmax(0,1fr)] scroll-mt-28 gap-x-8 gap-y-3 rounded-3xl border border-slate-200 bg-gradient-to-b from-slate-50 to-primary-50/40 p-4 sm:p-6 md:grid-cols-[minmax(0,320px)_1fr] md:grid-rows-[auto_1fr]">
+              {/* What to do — above the phone on a small screen, so both are seen together */}
+              <div className="min-w-0 md:col-start-2">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent-600">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  Lesson {chapter + 1} · {current.title}
+                </div>
+                <p className="mt-1 hidden text-sm text-slate-500 md:block">{current.blurb}</p>
+                <div key={`cap-${chapter}-${step}`} className="g-in mt-2 min-h-[4.5rem] md:mt-5">
+                  <p className="text-xs font-semibold text-slate-500">
+                    Step {step + 1} of {current.steps.length}
+                  </p>
+                  <h3 className="mt-0.5 text-lg font-extrabold leading-snug text-primary-950 sm:text-2xl">
+                    {currentStep.title}
+                  </h3>
+                </div>
+              </div>
+
               {/* The clip */}
-              <div>
+              <div className="md:col-start-1 md:row-span-2 md:row-start-1">
                 <PhoneFrame>
                   <div key={`${chapter}-${step}-${run}`} className="h-full">
                     {currentStep.screen()}
@@ -453,87 +563,96 @@ export function Guide() {
                 </div>
               </div>
 
-              {/* The caption and controls */}
-              <div className="flex flex-col md:min-h-[560px]">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent-600">
-                  <Icon className="h-4 w-4" />
-                  Lesson {chapter + 1} · {current.title}
-                </div>
-                <p className="mt-1 text-sm text-slate-500">{current.blurb}</p>
-
-                <div key={`cap-${chapter}-${step}`} className="g-in mt-5">
-                  <p className="text-xs font-semibold text-slate-400">
-                    Step {step + 1} of {current.steps.length}
-                  </p>
-                  <h3 className="mt-1 text-xl font-extrabold leading-snug text-primary-950 sm:text-2xl">
-                    {currentStep.title}
-                  </h3>
-                  <p className="mt-3 text-base leading-relaxed text-slate-700">{currentStep.say}</p>
-                </div>
-
-                {/* Step dots */}
-                <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Steps in this lesson">
-                  {current.steps.map((s, i) => (
-                    <button
-                      key={s.title}
-                      type="button"
-                      role="tab"
-                      aria-selected={i === step}
-                      aria-label={`Step ${i + 1}: ${s.title}`}
-                      onClick={() => goTo(chapter, i)}
-                      className={cn(
-                        'h-2.5 rounded-full transition-all',
-                        i === step ? 'w-8 bg-primary-600' : i < step ? 'w-2.5 bg-primary-300' : 'w-2.5 bg-slate-300',
+              {/* The controls, the words and the steps */}
+              <div className="flex min-w-0 flex-col gap-4 md:col-start-2">
+                {finished ? (
+                  <div ref={finishedRef} className="g-in scroll-mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4" role="status">
+                    <p className="flex items-center gap-2 font-bold text-emerald-900">
+                      <CheckCircle2 className="h-5 w-5 shrink-0" /> Lesson finished
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {nextLesson && (
+                        <Button className="h-auto min-h-[2.75rem] max-w-full whitespace-normal py-2 text-left" onClick={() => playLesson(chapter + 1)} rightIcon={<ArrowRight className="h-4 w-4 shrink-0" />}>
+                          Next: {nextLesson.title}
+                        </Button>
                       )}
-                    />
-                  ))}
-                </div>
-
-                <div className="mt-auto space-y-3 pt-8">
+                      <Button variant="outline" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => playLesson(chapter)}>
+                        Watch again
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
                   <div className="grid grid-cols-[auto_1fr_auto] gap-2">
                     <Button variant="outline" onClick={prev} aria-label="Previous step" disabled={chapter === 0 && step === 0}>
                       <ChevronLeft className="h-5 w-5" />
                     </Button>
                     <Button
                       onClick={() => {
-                        if (playing) {
-                          setPlaying(false)
-                          return
-                        }
                         // Resuming replays the clip, so the picture and the
                         // progress bar start together again.
-                        if (isLast) goTo(0, 0)
-                        else setRun((r) => r + 1)
-                        setPlaying(true)
+                        if (!playing) setRun((r) => r + 1)
+                        setPlaying(!playing)
                       }}
                       leftIcon={playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
                     >
-                      {playing ? 'Pause' : isLast ? 'Play again' : 'Play'}
+                      {playing ? 'Pause' : 'Play'}
                     </Button>
                     <Button variant="outline" onClick={next} aria-label="Next step" disabled={isLast}>
                       <ChevronRight className="h-5 w-5" />
                     </Button>
                   </div>
+                )}
 
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="ghost" size="sm" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => setRun((r) => r + 1)}>
-                      Replay
-                    </Button>
-                    {canSpeak() && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-pressed={speaking}
-                        leftIcon={speaking ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-                        onClick={() => setSpeaking((s) => !s)}
+                <p className="text-base leading-relaxed text-slate-700">{currentStep.say}</p>
+
+                {/* Every step by name — tap the one you are stuck on. */}
+                <ol aria-label="Steps in this lesson" className="space-y-1">
+                  {current.steps.map((s, i) => (
+                    <li key={s.title}>
+                      <button
+                        type="button"
+                        onClick={() => goTo(chapter, i)}
+                        aria-current={i === step ? 'step' : undefined}
+                        className={cn(
+                          'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
+                          i === step ? 'bg-white font-bold text-primary-900 shadow-sm ring-1 ring-primary-200' : 'text-slate-600 hover:bg-white/70',
+                        )}
                       >
-                        {speaking ? 'Reading aloud' : 'Read aloud'}
-                      </Button>
-                    )}
-                    <Button variant="ghost" size="sm" leftIcon={<Copy className="h-4 w-4" />} onClick={copyChapter}>
-                      Copy lesson link
+                        <span
+                          className={cn(
+                            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                            i === step ? 'bg-primary-600 text-white' : i < step ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600',
+                          )}
+                        >
+                          {i + 1}
+                        </span>
+                        {s.title}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="flex flex-wrap gap-2 md:mt-auto">
+                  <Link
+                    to={current.to}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary-200 bg-white px-3 text-sm font-semibold text-primary-700 hover:bg-primary-50"
+                  >
+                    Try it now in the app <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  {canSpeak() && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={speaking}
+                      leftIcon={speaking ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                      onClick={() => setSpeaking((s) => !s)}
+                    >
+                      {speaking ? 'Reading aloud' : 'Read aloud'}
                     </Button>
-                  </div>
+                  )}
+                  <Button variant="ghost" size="sm" leftIcon={<Copy className="h-4 w-4" />} onClick={copyChapter}>
+                    Copy lesson link
+                  </Button>
                 </div>
               </div>
             </div>
@@ -576,7 +695,7 @@ export function Guide() {
                   <Button
                     fullWidth
                     leftIcon={<Play className="h-4 w-4" />}
-                    onClick={() => watchTour(GUIDE_CHAPTERS.findIndex((c) => c.id === f.id))}
+                    onClick={() => watchLesson(f.id)}
                   >
                     Watch the lesson
                   </Button>
@@ -629,7 +748,7 @@ export function Guide() {
             <Reveal key={id} as="li" delay={i * 100}>
               <button
                 type="button"
-                onClick={() => watchTour(GUIDE_CHAPTERS.findIndex((c) => c.id === id))}
+                onClick={() => watchLesson(id)}
                 className="group h-full w-full rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-colors hover:border-primary-300"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-500 text-sm font-extrabold text-white">
