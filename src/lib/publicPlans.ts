@@ -1,4 +1,5 @@
 import type { SubscriptionPlan } from '@/types/admin'
+import { trialLength } from '@/lib/trial'
 import { formatCurrency } from '@/lib/utils'
 
 /**
@@ -36,14 +37,15 @@ export const YEARLY_PRICE = 1499
 /** 12 × ₹149 − ₹1,499. */
 export const YEARLY_SAVING = MONTHLY_PRICE * 12 - YEARLY_PRICE
 
-export const publicPlans: PublicPlan[] = [
+/** The three plans, with the free trial at its current length (see `useTrialDays`). */
+export const publicPlansFor = (trialDays: number): PublicPlan[] => [
   {
     code: 'FREE_TRIAL',
     slug: 'trial',
     name: 'Free Trial',
     price: 0,
-    period: 'for 1 month',
-    tagline: 'Set up your garage and run it for a month before you decide.',
+    period: `for ${trialLength(trialDays)}`,
+    tagline: 'Set up your garage and run it free before you decide.',
     cta: 'Start Free Trial',
     note: 'No card details asked for at sign-up.',
     noteTone: 'reassurance',
@@ -89,7 +91,3 @@ export const planIncludes: string[] = [
   'Dashboard figures, monthly charts and revenue reports',
   'Excel export on every list',
 ]
-
-export function planBySlug(slug: string | null): PublicPlan | undefined {
-  return publicPlans.find((plan) => plan.slug === slug)
-}

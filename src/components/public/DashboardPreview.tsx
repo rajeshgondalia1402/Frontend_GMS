@@ -71,7 +71,7 @@ export function DashboardPreview() {
               <p className="truncate text-sm font-bold text-slate-900">Shree Auto Works</p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-sky-700">
-              Free Trial · 25 days left
+              Free Trial · 5 days left
             </span>
           </div>
 

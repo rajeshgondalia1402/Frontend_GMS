@@ -17,11 +17,13 @@ import {
 import { AuthHeader } from '@/components/auth/AuthHeader'
 import { RegisterStepIndicator } from '@/components/auth/RegisterSteps'
 import type { RegisterStep } from '@/components/auth/RegisterSteps'
-import { Button, Input, OtpInput, PasswordInput, WhatsappIcon, useToast } from '@/components/ui'
-import { CONTACT_WHATSAPP_DEMO_HREF } from '@/lib/publicContact'
+import { Button, Input, OtpInput, PasswordInput, useToast } from '@/components/ui'
 import { trackMetaEvent } from '@/lib/metaPixel'
 import { useAuth } from '@/context/AuthContext'
 import { useCountdown } from '@/hooks/useCountdown'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { getSubscriptionView } from '@/lib/subscription'
+import { trialFreeGujarati } from '@/lib/trial'
 import { authService } from '@/services/authService'
 import { ApiError, otpErrorData } from '@/services/httpClient'
 import { formatClock } from '@/lib/utils'
@@ -100,7 +102,7 @@ const LEGACY_PENDING_KEY = 'gms.auth.pendingRegistration'
  *                    after login, never by registering again)
  *   2. Verify OTP  - generate-otp + verify-otp -> a single-use verificationId
  *   3. Details     - garage name / city / password -> POST /auth/register with
- *                    that verificationId -> account + 30-day free trial -> signed
+ *                    that verificationId -> account + free trial -> signed
  *                    in. The owner's own name and email are left for the Garage
  *                    Profile page: every extra field here lost sign-ups.
  *
@@ -113,6 +115,7 @@ export function Register() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const { login } = useAuth()
+  const trialDays = useTrialDays()
   const [searchParams] = useSearchParams()
   const pickedPlan = PAID_PLAN_LABELS[searchParams.get('plan') ?? ''] ?? null
 
@@ -303,7 +306,9 @@ export function Register() {
 
       setCreating('signing-in')
       const session = await login({ mobileNumber, password: values.password })
-      toast(`${session.user.garageName}, GaragePilot માં સ્વાગત છે! તમારો પહેલો મહિનો ફ્રી શરૂ થઈ ગયો.`, 'success')
+      // This garage's own trial, from the dates the API has just stored for it.
+      const days = getSubscriptionView(session.subscription).totalDays || trialDays
+      toast(`${session.user.garageName}, GaragePilot માં સ્વાગત છે! તમારો ${days} દિવસનો ફ્રી ટ્રાયલ શરૂ થઈ ગયો.`, 'success')
       navigate('/app', { replace: true })
     } catch (err) {
       setCreating(null)
@@ -357,7 +362,7 @@ export function Register() {
       {/* Most owners the ads reach read Gujarati first. */}
       {step === 'mobile' && (
         <div lang="gu" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-900">
-          <p className="font-semibold">ગેરેજ માલિકો માટે · પહેલો મહિનો ફ્રી · કાર્ડની જરૂર નથી</p>
+          <p className="font-semibold">ગેરેજ માલિકો માટે · {trialFreeGujarati(trialDays)} · કાર્ડની જરૂર નથી</p>
           <p className="mt-0.5 text-amber-800">
             તમારો મોબાઈલ નંબર નાખો, OTP થી ચકાસો — એ જ નંબર તમારું લોગિન બનશે.
           </p>
@@ -428,28 +433,6 @@ export function Register() {
           >
             OTP મોકલો · Send OTP
           </Button>
-
-          {/* Many owners want to see the app before they sign up: give them a
-              conversation instead of losing them. */}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
-            <p lang="gu" className="text-sm font-semibold text-emerald-900">
-              પહેલાં ડેમો જોવો છે?
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-emerald-800">
-              <span lang="gu">WhatsApp પર મેસેજ કરો — અમે તમને એપ બતાવીશું.</span> Prefer a demo first? Message us on
-              WhatsApp.
-            </p>
-            <a
-              href={CONTACT_WHATSAPP_DEMO_HREF}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackMetaEvent('Contact', { content_name: 'WhatsApp demo from register' })}
-              className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-            >
-              <WhatsappIcon className="h-4 w-4" />
-              <span lang="gu">WhatsApp પર ડેમો જુઓ</span>
-            </a>
-          </div>
         </form>
       )}
 
@@ -609,7 +592,7 @@ export function Register() {
 
       <div className="mt-5 flex items-center justify-center gap-1.5 text-xs text-slate-500">
         <ShieldCheck className="h-4 w-4 text-emerald-500" />
-        પહેલો મહિનો ફ્રી • કાર્ડની જરૂર નથી
+        {trialFreeGujarati(trialDays)} • કાર્ડની જરૂર નથી
       </div>
 
       <p className="mt-2 text-center text-[11px] text-slate-400">

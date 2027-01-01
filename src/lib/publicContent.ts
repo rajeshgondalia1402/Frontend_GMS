@@ -269,5 +269,5 @@ export interface CustomerReview {
  */
 export const customerReviews: CustomerReview[] = []
 
-/** Garages using GaragePilot today, as the home page states it. */
-export const ACTIVE_GARAGES = '35+'
+/** Garages registered on GaragePilot (105 on 1 Jan 2027), as the home page states it. */
+export const REGISTERED_GARAGES = '100+'

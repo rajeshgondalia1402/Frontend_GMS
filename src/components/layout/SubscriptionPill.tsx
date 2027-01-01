@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Sparkles, XCircle } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { t } from '@/i18n'
 import { useAuth } from '@/context/AuthContext'
 import { formatDayCount, getSubscriptionView } from '@/lib/subscription'
 import type { SubscriptionStatus } from '@/types'
@@ -53,7 +54,7 @@ export function SubscriptionPill() {
   return (
     <Link
       to="/app/subscription"
-      title={`${planLabel} · ${remaining}`}
+      title={t(`${planLabel} · ${remaining}`)}
       className={cn(
         'flex h-10 items-center gap-2 rounded-lg border px-2.5 transition-colors sm:px-3',
         wrap,

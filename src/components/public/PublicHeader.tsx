@@ -11,6 +11,7 @@ import {
   CONTACT_PHONE_HREF,
   CONTACT_WHATSAPP_HREF,
 } from '@/lib/publicContact'
+import { LanguageSwitch } from '@/i18n/LanguageSwitch'
 import { BrandMark } from './BrandMark'
 
 /** The public site's own menu — nothing here is behind a session. */
@@ -59,7 +60,7 @@ export function PublicHeader() {
     <header className="sticky top-0 z-40">
       {/* Contact strip — the number and inbox a garage owner looks for first. */}
       <div className="bg-primary-950 text-xs text-blue-100/90">
-        <div className="mx-auto flex h-9 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-10 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-4">
             <a href={CONTACT_PHONE_HREF} className={TOPBAR_LINK}>
               <Phone aria-hidden="true" className="h-3.5 w-3.5 text-amber-400" />
@@ -70,7 +71,7 @@ export function PublicHeader() {
               <span className="truncate font-medium">{CONTACT_EMAIL}</span>
             </a>
           </div>
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
             <span className="hidden font-medium text-blue-100/70 md:inline">
               Smart Garage Management
             </span>
@@ -83,6 +84,7 @@ export function PublicHeader() {
               <WhatsappIcon className="h-3.5 w-3.5" />
               WhatsApp
             </a>
+            <LanguageSwitch tone="dark" />
           </div>
         </div>
       </div>
@@ -157,7 +159,7 @@ export function PublicHeader() {
         {open && (
           <div
             id="public-menu"
-            className="max-h-[calc(100vh-6.25rem)] overflow-y-auto border-t border-slate-200 bg-white animate-fade-in lg:hidden"
+            className="max-h-[calc(100vh-6.5rem)] overflow-y-auto border-t border-slate-200 bg-white animate-fade-in lg:hidden"
           >
             <nav aria-label="Main" className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
               <ul className="space-y-1">
