@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { ChevronLeft, Pointer } from 'lucide-react'
+import { ArrowLeft, Menu, Pointer, X } from 'lucide-react'
+import { getLang } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -105,7 +106,25 @@ export function PhoneFrame({ children, className }: { children: ReactNode; class
   )
 }
 
-/** One app screen: a header bar with the page name, and its body. */
+/** The EN / ગુજ switch that sits in the corner of every page. */
+function LangPill({ dark = false }: { dark?: boolean }) {
+  const gu = getLang() === 'gu'
+  const on = 'rounded-full bg-white px-1.5 py-0.5 text-primary-700 shadow-sm'
+  return (
+    <span
+      translate="no"
+      className={cn(
+        'ml-auto flex shrink-0 items-center gap-1 rounded-full p-0.5 text-[9px] font-semibold',
+        dark ? 'bg-white/10 text-white/70' : 'bg-slate-100 text-slate-500',
+      )}
+    >
+      <span className={gu ? 'px-1.5' : on}>EN</span>
+      <span className={gu ? on : 'px-1.5'}>ગુજ</span>
+    </span>
+  )
+}
+
+/** One app screen: the top bar the app has, the page's heading, and its body. */
 export function MockScreen({
   title,
   back = false,
@@ -114,27 +133,63 @@ export function MockScreen({
   footer,
 }: {
   title: string
+  /** A form page: the heading sits in the page, under a back arrow. */
   back?: boolean
-  /** The navy header the public site and sign-in pages use. */
+  /** The sign-in pages: logo on navy, with the form on a white card. */
   dark?: boolean
   children: ReactNode
   /** Pinned to the bottom, like the sticky save bar or the bottom menu. */
   footer?: ReactNode
 }) {
+  if (dark) {
+    return (
+      <div className="h-full bg-slate-50">
+        <div className="flex h-28 items-start bg-brand-navy px-4 pt-7">
+          <img src="/brand/garagepilot-logo.png" alt="" className="h-8 rounded-md bg-white object-contain p-1" />
+          <LangPill dark />
+        </div>
+        <div className="relative mx-3 -mt-9 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
+          {title && <p className="text-base font-extrabold leading-tight text-slate-900">{title}</p>}
+          {children}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col">
-      <div
-        className={cn(
-          'flex items-center gap-2 px-4 pb-3 pt-7 text-sm font-bold',
-          dark ? 'bg-brand-navy text-white' : 'border-b border-slate-200 bg-white text-slate-900',
-        )}
-      >
-        {back && <ChevronLeft className="h-4 w-4 shrink-0 opacity-60" />}
-        <img src="/brand/garagepilot-logo.png" alt="" className="h-5 w-5 rounded object-contain" />
-        <span className="truncate">{title}</span>
+      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 pb-2.5 pt-7 text-sm font-bold text-slate-900">
+        <Menu className="h-4 w-4 shrink-0 text-slate-500" />
+        <span className="truncate">{back ? 'GaragePilot' : title}</span>
+        <LangPill />
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[10px] text-primary-700">R</span>
       </div>
-      <div className="flex-1 space-y-3 overflow-hidden p-4">{children}</div>
+      <div className="relative flex-1 space-y-3 overflow-hidden p-4">
+        {back && (
+          <p className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+            <ArrowLeft className="h-4 w-4 shrink-0 text-slate-400" /> <span>{title}</span>
+          </p>
+        )}
+        {children}
+      </div>
       {footer && <div className="border-t border-slate-200 bg-white p-3">{footer}</div>}
+    </div>
+  )
+}
+
+/** A pop-up form, sliding up over the page the way it does on a phone. */
+export function MockSheet({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
+  return (
+    <div className="relative h-full bg-slate-900/50 pt-9">
+      <In className="flex h-full flex-col rounded-t-2xl bg-white">
+        <span className="mx-auto mt-2 h-1 w-9 rounded-full bg-slate-200" />
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 pb-2.5 pt-2">
+          <p className="text-sm font-extrabold text-slate-900">{title}</p>
+          <X className="h-4 w-4 text-slate-400" />
+        </div>
+        <div className="relative flex-1 space-y-3 overflow-hidden p-4">{children}</div>
+        {footer && <div className="border-t border-slate-200 p-3">{footer}</div>}
+      </In>
     </div>
   )
 }
@@ -146,6 +201,7 @@ export function MockField({
   delay = 0,
   placeholder,
   mask = false,
+  typed = false,
   right,
 }: {
   label: string
@@ -154,13 +210,17 @@ export function MockField({
   placeholder?: string
   /** Shows dots, like a password. */
   mask?: boolean
+  /** Already filled in, so it does not type itself. */
+  typed?: boolean
   right?: ReactNode
 }) {
   return (
     <div>
       <p className="mb-1 text-[11px] font-semibold text-slate-600">{label}</p>
       <div className="flex h-9 items-center justify-between rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
-        {value ? (
+        {value && typed ? (
+          <span className="truncate">{value}</span>
+        ) : value ? (
           <Typed text={mask ? '•'.repeat(value.length) : value} delay={delay} />
         ) : (
           <span className="text-slate-400">{placeholder}</span>
@@ -273,10 +333,12 @@ export function MockCard({ children, className }: { children: ReactNode; classNa
 
 /** The three-step "Customer → Vehicle → Done" strip from the add-customer flow. */
 export function MockSteps({ steps, current }: { steps: string[]; current: number }) {
+  // Long names go under their number, as on the sign-up page.
+  const stacked = steps.some((s) => s.length > 10)
   return (
-    <div className="flex items-center gap-1.5 rounded-xl bg-white p-2 ring-1 ring-slate-200">
+    <div className="flex items-center gap-1 rounded-xl bg-white p-2 ring-1 ring-slate-200">
       {steps.map((s, i) => (
-        <div key={s} className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div key={s} className={cn('flex min-w-0 flex-1 items-center gap-1', stacked && 'flex-col')}>
           <span
             className={cn(
               'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
@@ -287,7 +349,7 @@ export function MockSteps({ steps, current }: { steps: string[]; current: number
           >
             {i < current ? '✓' : i + 1}
           </span>
-          <span className={cn('truncate text-[11px] font-semibold', i === current ? 'text-slate-900' : 'text-slate-500')}>
+          <span className={cn('whitespace-nowrap text-[10px] font-semibold', i === current ? 'text-slate-900' : 'text-slate-500')}>
             {s}
           </span>
         </div>
