@@ -7,6 +7,7 @@ import { SubscriptionPill } from './SubscriptionPill'
 import { ChangePasswordModal } from './ChangePasswordModal'
 import { useToast } from '@/components/ui'
 import { useInstallAction } from '@/components/pwa/InstallApp'
+import { LanguageSwitch } from '@/i18n/LanguageSwitch'
 import { getFirstName, getInitial } from '@/lib/utils'
 
 /** Which account the shell is signed in as. */
@@ -57,6 +58,8 @@ export function Topbar({ title, onMenuClick, variant = 'owner' }: TopbarProps) {
       <h1 className="truncate text-base font-semibold text-slate-900 lg:hidden">{title}</h1>
 
       <div className="ml-auto flex items-center gap-2">
+        {!isAdmin && <LanguageSwitch />}
+
         {/* The platform admin has no subscription of its own. */}
         {!isAdmin && <SubscriptionPill />}
 

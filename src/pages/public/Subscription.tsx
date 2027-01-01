@@ -38,8 +38,10 @@ import {
 import type { FaqItem } from '@/components/public'
 import { useAuth } from '@/context/AuthContext'
 import { usePageMeta } from '@/hooks/usePageMeta'
-import { MONTHLY_PRICE, YEARLY_PRICE, YEARLY_SAVING, publicPlans } from '@/lib/publicPlans'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { MONTHLY_PRICE, YEARLY_PRICE, YEARLY_SAVING, publicPlansFor } from '@/lib/publicPlans'
 import type { PublicPlan } from '@/lib/publicPlans'
+import { trialLength } from '@/lib/trial'
 import { cn, formatCurrency } from '@/lib/utils'
 import {
   CONTACT_EMAIL,
@@ -53,10 +55,12 @@ import {
 type Slug = PublicPlan['slug']
 
 /** Plan facts, shown on the cards and in the comparison table. */
-const planFacts: Record<Slug, { icon: LucideIcon; access: string; billed: string; perMonth: string }> = {
+const planFactsFor = (
+  trialDays: number,
+): Record<Slug, { icon: LucideIcon; access: string; billed: string; perMonth: string }> => ({
   trial: {
     icon: Gift,
-    access: '1 month from sign-up',
+    access: `${trialLength(trialDays)} from sign-up`,
     billed: 'Nothing to pay',
     perMonth: formatCurrency(0),
   },
@@ -72,7 +76,7 @@ const planFacts: Record<Slug, { icon: LucideIcon; access: string; billed: string
     billed: 'Once a year',
     perMonth: `≈ ${formatCurrency(Math.round(YEARLY_PRICE / 12))}`,
   },
-}
+})
 
 /** Everything the app does — included in every plan, the trial too. */
 const included: { icon: LucideIcon; label: string }[] = [
@@ -92,7 +96,7 @@ const steps: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: UserPlus,
     title: 'Create your account',
-    text: 'Register your garage and verify your mobile number. Your free month starts right away.',
+    text: 'Register your garage and verify your mobile number. Your free trial starts right away.',
   },
   {
     icon: BadgeCheck,
@@ -106,7 +110,7 @@ const steps: { icon: LucideIcon; title: string; text: string }[] = [
   },
 ]
 
-const faqs: FaqItem[] = [
+const faqsFor = (trialDays: number): FaqItem[] => [
   {
     question: 'Do the plans differ in what they include?',
     answer:
@@ -115,7 +119,7 @@ const faqs: FaqItem[] = [
   {
     question: 'When does the free trial start and end?',
     answer:
-      'It starts the day your garage account is created and runs for a month. The app shows your plan, the exact end date and the days remaining in the top bar and on the dashboard.',
+      `It starts the day your garage account is created and runs for ${trialLength(trialDays)}. The app shows your plan, the exact end date and the days remaining in the top bar and on the dashboard.`,
   },
   {
     question: 'Is the yearly plan really cheaper?',
@@ -141,7 +145,7 @@ const faqs: FaqItem[] = [
 
 function PlanCard({ plan, index }: { plan: PublicPlan; index: number }) {
   const { isAuthenticated } = useAuth()
-  const facts = planFacts[plan.slug]
+  const facts = planFactsFor(useTrialDays())[plan.slug]
   const hot = plan.highlight
 
   return (
@@ -273,6 +277,9 @@ function PlanCard({ plan, index }: { plan: PublicPlan; index: number }) {
 function CompareTable() {
   // On a phone only one plan column fits beside the labels, so pick it.
   const [mobilePlan, setMobilePlan] = useState<Slug>('yearly')
+  const trialDays = useTrialDays()
+  const publicPlans = publicPlansFor(trialDays)
+  const planFacts = planFactsFor(trialDays)
 
   const detailRows: { label: string; value: (p: PublicPlan) => string }[] = [
     { label: 'Price', value: (p) => `${formatCurrency(p.price)} ${p.period}` },
@@ -431,15 +438,19 @@ function SavingBars() {
 /* ---------------------------------------------------------------- page */
 
 export function Subscription() {
+  const trialDays = useTrialDays()
+  const publicPlans = publicPlansFor(trialDays)
+  const faqs = faqsFor(trialDays)
+
   usePageMeta({
     title: 'Subscription & Pricing — GaragePilot',
     description:
-      'GaragePilot pricing: free for 1 month, then ₹149 per month or ₹1,499 per year — a saving of ₹289. Every plan includes every feature.',
+      `GaragePilot pricing: free for ${trialLength(trialDays)}, then ₹149 per month or ₹1,499 per year — a saving of ₹289. Every plan includes every feature.`,
     type: 'article',
   })
 
   const trust = [
-    { icon: Gift, text: '1 month free' },
+    { icon: Gift, text: `${trialLength(trialDays)} free` },
     { icon: BadgeCheck, text: 'Every feature in every plan' },
     { icon: Lock, text: 'Secure Razorpay payments' },
     { icon: ShieldCheck, text: 'No card needed for the trial' },
@@ -452,7 +463,7 @@ export function Subscription() {
         eyebrow="Subscription"
         title="Simple, honest pricing for"
         highlight="your garage"
-        lead="Start free for a month. Then choose to pay monthly or yearly. Every plan includes every feature, so the only difference is how long you pay for."
+        lead={`Start free for ${trialLength(trialDays)}. Then choose to pay monthly or yearly. Every plan includes every feature, so the only difference is how long you pay for.`}
         className="pb-28 sm:pb-32"
       >
         <ul className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-2.5">
@@ -588,7 +599,7 @@ export function Subscription() {
       </Section>
 
       <CtaBand
-        title="A month free is a month of real work"
+        title={`Try it on real work, free for ${trialLength(trialDays)}`}
         lead="Create your garage account and run a few job cards through it before you pay anything."
         secondary={{ label: 'See all features', to: '/features' }}
       />

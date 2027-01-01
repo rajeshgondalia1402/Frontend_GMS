@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, Plus, RefreshCw } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { TooltipProps } from 'recharts'
 import { Skeleton } from '@/components/ui'
+import { t } from '@/i18n'
 import { expenseService } from '@/services/expenseService'
 import { ApiError } from '@/services/httpClient'
 import { COST_RANGES, compactCurrency, expenseCategoryInfo, signedCurrency } from '@/lib/expense'
@@ -186,6 +187,7 @@ export function CostOverview() {
                         tickLine={false}
                         axisLine={{ stroke: '#e2e8f0' }}
                         tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        tickFormatter={(label: string) => t(label)}
                         interval="preserveStartEnd"
                         minTickGap={12}
                       />

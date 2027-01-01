@@ -7,6 +7,8 @@ import { AlertCircle, AlertTriangle, Phone } from 'lucide-react'
 import { Button, Input, PasswordInput, useToast } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
 import { accessOf } from '@/context/AuthContext'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { trialLength } from '@/lib/trial'
 import { ApiError } from '@/services/httpClient'
 import {
   PASSWORD_MAX_LENGTH,
@@ -40,6 +42,7 @@ export function Login() {
   const location = useLocation()
   const { toast } = useToast()
   const { login, logoutReason, logoutMessage, clearLogoutReason } = useAuth()
+  const trialDays = useTrialDays()
 
   // Where the user was headed before the guard bounced them here.
   const routeState = location.state as { from?: string; mobileNumber?: string; fromRegister?: boolean } | null
@@ -184,7 +187,7 @@ export function Login() {
         to="/register"
         className="flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-center text-sm font-semibold text-slate-700 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
       >
-        Create garage account<span className="hidden sm:inline">&nbsp;— free for 30 days</span>
+        Create garage account<span className="hidden sm:inline">&nbsp;— free for {trialLength(trialDays)}</span>
       </Link>
 
       {/* Only renders where the browser can install the app (or on iPhone). */}

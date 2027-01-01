@@ -366,7 +366,13 @@ function PlanFormModal({
             placeholder="30"
             leftIcon={<CalendarClock className="h-4 w-4" />}
             error={errors.durationDays?.message}
-            hint={Number.isInteger(duration) && duration > 0 ? `About ${durationLabel(duration)}` : undefined}
+            hint={
+              priceLocked
+                ? 'Only for garages that register after you save. Trials already running keep their end date.'
+                : Number.isInteger(duration) && duration > 0
+                  ? `About ${durationLabel(duration)}`
+                  : undefined
+            }
             {...register('durationDays', {
               validate: (value) => {
                 const days = Number(value)

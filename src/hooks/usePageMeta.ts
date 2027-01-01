@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { t } from '@/i18n'
 
 /** The wordmark on the brand navy — see `public/brand/`. */
 const SHARE_CARD = '/brand/garagepilot-og.png'
@@ -23,7 +24,10 @@ export interface PageMeta {
  * up. `index.html` keeps the app-wide defaults, which is what a crawler sees
  * before React has run.
  */
-export function usePageMeta({ title, description, type = 'website' }: PageMeta): void {
+export function usePageMeta({ title: pageTitle, description: pageDescription, type = 'website' }: PageMeta): void {
+  const title = t(pageTitle)
+  const description = t(pageDescription)
+
   useEffect(() => {
     document.title = title
 

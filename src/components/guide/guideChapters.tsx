@@ -214,7 +214,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     id: 'register',
     title: 'Create your garage account',
     icon: UserPlus,
-    blurb: 'Sign up with your mobile number — free for 30 days.',
+    blurb: 'Sign up with your mobile number — free to start.',
     steps: [
       {
         title: 'Open GaragePilot and tap “Start Free Trial”',
@@ -248,7 +248,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
               <MockButton tapAt={2200}>Send OTP</MockButton>
             </In>
             <In delay={800}>
-              <p className="text-center text-[11px] text-slate-500">30-day free trial • No payment required</p>
+              <p className="text-center text-[11px] text-slate-500">Free trial • No payment required</p>
             </In>
           </MockScreen>
         ),
@@ -290,12 +290,12 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       },
       {
         title: 'Done — your free trial has started',
-        say: 'That is all. Your account is ready, your 30-day free trial starts and you are taken to your dashboard.',
+        say: 'That is all. Your account is ready, your free trial starts and you are taken to your dashboard.',
         screen: () => (
           <MockScreen title="Dashboard">
             <Success
               title="Welcome to GaragePilot!"
-              text="Your 30-day free trial has started. Your garage name will show on every bill and report."
+              text="Your free trial has started. Your garage name will show on every bill and report."
             />
             <Toast text="Welcome, Rajesh! Your free trial has started." delay={1200} />
           </MockScreen>
@@ -1377,7 +1377,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
                 <Smartphone className="mx-auto h-8 w-8 text-primary-600" />
                 <p className="text-sm font-extrabold text-slate-900">Free Trial</p>
                 <p className="text-2xl font-extrabold text-primary-700">
-                  <Typed text="24 days left" delay={500} />
+                  <Typed text="5 days left" delay={500} />
                 </p>
               </MockCard>
             </In>

@@ -2,6 +2,9 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { AuthShowcase, AuthShowcaseCompact } from '@/components/auth/AuthShowcase'
 import type { ShowcaseCopy } from '@/components/auth/AuthShowcase'
+import { LanguageSwitch } from '@/i18n/LanguageSwitch'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { trialFreeGujarati } from '@/lib/trial'
 
 const COPY: Record<string, ShowcaseCopy> = {
   '/login': {
@@ -10,7 +13,7 @@ const COPY: Record<string, ShowcaseCopy> = {
     subtitle: 'Pick up every open job card, pending payment and customer exactly where your team left them.',
   },
   '/register': {
-    eyebrow: 'પહેલો મહિનો ફ્રી',
+    eyebrow: 'ફ્રી ટ્રાયલ', // replaced below with the trial's current length
     title: 'આખું ગેરેજ, એક જ મોબાઈલમાં.',
     subtitle: 'જોબ કાર્ડ, બિલ, ગ્રાહક, સ્ટાફ અને રિપોર્ટ — થોડી જ મિનિટમાં ચાલુ. Job cards, billing and reports in one app.',
   },
@@ -40,7 +43,10 @@ const COPY: Record<string, ShowcaseCopy> = {
  */
 export function AuthLayout() {
   const { pathname } = useLocation()
-  const copy = COPY[pathname] ?? COPY['/login']
+  const trialDays = useTrialDays()
+  const pageCopy = COPY[pathname] ?? COPY['/login']
+  const copy =
+    pageCopy === COPY['/register'] ? { ...pageCopy, eyebrow: trialFreeGujarati(trialDays) } : pageCopy
 
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -53,7 +59,8 @@ export function AuthLayout() {
       <main className="flex min-h-screen flex-col bg-slate-50 lg:bg-white">
         <AuthShowcaseCompact copy={copy} className="lg:hidden" />
 
-        <div className="hidden items-center justify-end px-10 pt-8 lg:flex">
+        <div className="hidden items-center justify-end gap-5 px-10 pt-8 lg:flex">
+          <LanguageSwitch />
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-primary-600"

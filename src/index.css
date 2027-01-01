@@ -236,3 +236,20 @@ input[type='number'] {
   .g-in, .g-press { animation: none; }
   .g-ripple, .g-finger { display: none; }
 }
+
+/* Gujarati: its vowel signs sit above and below the letters, so tight lines and
+ * spaced-out letters that suit English would clip or break the words. */
+html[lang='gu'] body {
+  font-family: 'Inter', 'Noto Sans Gujarati', 'Nirmala UI', 'Shruti', system-ui, sans-serif;
+}
+html[lang='gu'] * {
+  letter-spacing: normal !important;
+}
+html[lang='gu'] h1,
+html[lang='gu'] h2,
+html[lang='gu'] h3,
+html[lang='gu'] .leading-tight,
+html[lang='gu'] .leading-none,
+html[lang='gu'] .leading-snug {
+  line-height: 1.4;
+}

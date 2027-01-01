@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react'
 import type { HowItWorksStep } from '@/lib/publicContent'
+import { t } from '@/i18n'
 import { cn, formatCurrency } from '@/lib/utils'
 import { useInView } from './Reveal'
 
@@ -38,9 +39,11 @@ export function RotatingWord({ words, interval = 2400, className }: { words: str
   }, [words.length, interval])
 
   return (
+    // The gradient sits on the moving word itself: on the parent, browsers leave
+    // parts of an animated word unpainted.
     <span className={cn('relative inline-block', className)}>
-      <span className="sr-only">{words.join(', ')}</span>
-      <span aria-hidden="true" key={index} className="animate-word-in inline-block">
+      <span className="sr-only">{words.map((word) => t(word)).join(', ')}</span>
+      <span aria-hidden="true" key={index} className="animate-word-in text-brand-flame inline-block">
         {words[index]}
       </span>
     </span>

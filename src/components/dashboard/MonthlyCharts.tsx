@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import type { TooltipProps } from 'recharts'
 import { Skeleton } from '@/components/ui'
+import { getLang, t } from '@/i18n'
 import { useDashboardMonthly } from '@/hooks/useDashboardMonthly'
 import { formatCount } from '@/lib/dashboard'
 import { formatCurrency } from '@/lib/utils'
@@ -164,8 +165,8 @@ function ChartCard({ metric, months, year, loading, onSelectMonth }: ChartCardPr
                 tickLine={false}
                 axisLine={{ stroke: '#e2e8f0' }}
                 tick={{ fontSize: 12, fill: '#94a3b8' }}
-                tickFormatter={(label: string) => (narrow ? label.charAt(0) : label)}
-                interval={0}
+                tickFormatter={(label: string) => (narrow && getLang() === 'en' ? label.charAt(0) : t(label))}
+                interval={narrow && getLang() === 'gu' ? 'preserveStartEnd' : 0}
               />
               <YAxis
                 tickLine={false}
