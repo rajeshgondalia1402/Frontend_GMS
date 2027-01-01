@@ -15,7 +15,18 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
-      react(),
+      // Every element the pages draw goes through src/i18n/jsx-runtime.ts, which
+      // puts its text into the chosen language (English / Gujarati).
+      react({ jsxImportSource: '@/i18n' }),
+      {
+        // That file is part of the app, not a package: without this the dev
+        // server bundles a second copy of it that never learns the language.
+        name: 'i18n-runtime-is-app-code',
+        configResolved(config) {
+          const { optimizeDeps } = config
+          optimizeDeps.include = optimizeDeps.include?.filter((id) => !id.startsWith('@/i18n'))
+        },
+      },
       /**
        * Installable PWA. The service worker only ever caches the app's own
        * build output (JS, CSS, HTML shell, icons) and Google Fonts. No API
@@ -99,6 +110,7 @@ export default defineConfig(({ mode }) => {
         devOptions: { enabled: false },
       }),
     ],
+    optimizeDeps: { include: ['react/jsx-runtime', 'react/jsx-dev-runtime'] },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

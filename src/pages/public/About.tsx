@@ -24,6 +24,8 @@ import {
   useInView,
 } from '@/components/public'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { trialLength } from '@/lib/trial'
 import { cn } from '@/lib/utils'
 
 /**
@@ -180,6 +182,8 @@ function ThreeIntoOne() {
 /* ---------------------------------------------------------------- page */
 
 export function About() {
+  const trialDays = useTrialDays()
+
   usePageMeta({
     title: 'About GaragePilot — Garage Management Software',
     description:
@@ -417,7 +421,7 @@ export function About() {
 
       <CtaBand
         title="See whether it fits your garage"
-        lead="A month of free trial, with every live feature open. No card details are asked for."
+        lead={`Free for ${trialLength(trialDays)}, with every live feature open. No card details are asked for.`}
         secondary={{ label: 'Contact Us', to: '/contact' }}
       />
     </>

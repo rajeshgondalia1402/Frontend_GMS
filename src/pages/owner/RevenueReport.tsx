@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { PaginationBar, SearchInput } from '@/components/common'
+import { t } from '@/i18n'
 import { AdminStatCard } from '@/components/admin/AdminStatCard'
 import { Badge, EmptyState, Input, Select, Skeleton, useToast } from '@/components/ui'
 import { openInNewTab } from '@/components/dashboard/ListPanel'
@@ -418,7 +419,7 @@ export function RevenueReport({ kind }: { kind: RevenueReportKind }) {
   }
 
   useEffect(() => {
-    document.title = `${title} · Reports`
+    document.title = t(`${title} · Reports`)
   }, [title])
 
   useEffect(() => {

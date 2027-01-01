@@ -29,6 +29,8 @@ import {
   type FeatureTone,
 } from '@/components/public'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { trialLength } from '@/lib/trial'
 import { features } from '@/lib/publicContent'
 import { cn } from '@/lib/utils'
 
@@ -214,6 +216,8 @@ function ShowcaseCard({ feature, index }: { feature: Feature; index: number }) {
 /* --------------------------------------------------------------- page */
 
 export function Features() {
+  const trialDays = useTrialDays()
+
   usePageMeta({
     title: 'Features — GaragePilot Garage Management Software',
     description:
@@ -236,7 +240,7 @@ export function Features() {
     { value: features.length, suffix: '', label: 'Features you can use today' },
     { value: 1, suffix: '', label: 'App for counter, workshop & office' },
     { value: 0, suffix: '', label: 'Things to install' },
-    { value: 1, suffix: '-month', label: 'Free trial, no card needed' },
+    { value: trialDays, suffix: '-day', label: 'Free trial, no card needed' },
   ]
 
   return (
@@ -447,7 +451,7 @@ export function Features() {
       </Section>
 
       <CtaBand
-        title="Try the whole app for a month"
+        title={`Try the whole app free for ${trialLength(trialDays)}`}
         lead="The free trial opens every feature on this page. No card details, no commitment."
       />
     </>

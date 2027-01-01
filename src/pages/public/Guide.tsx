@@ -24,10 +24,13 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Button, useToast } from '@/components/ui'
+import { getLang, t } from '@/i18n'
 import { CtaBand, FaqList, PageHero, Reveal, Section, SectionHeading, type FaqItem } from '@/components/public'
 import { PhoneFrame } from '@/components/guide/GuideMock'
 import { GUIDE_CHAPTERS, GUIDE_STEP_MS } from '@/components/guide/guideChapters'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { trialName } from '@/lib/trial'
 import { cn } from '@/lib/utils'
 
 /* ------------------------------------------------------------ helpers */
@@ -127,10 +130,10 @@ const NEW_FEATURES: {
   },
 ]
 
-const FAQ: FaqItem[] = [
+const faqFor = (trialDays: number): FaqItem[] => [
   {
     question: 'Do I need to pay to start?',
-    answer: 'No. Every new garage gets a 30-day free trial. No card or payment is needed to register.',
+    answer: `No. Every new garage gets a ${trialName(trialDays)}. No card or payment is needed to register.`,
   },
   {
     question: 'Can I use it on my mobile?',
@@ -195,6 +198,8 @@ const FAQ: FaqItem[] = [
  * read out loud. `/guide?c=payment` opens straight at one chapter.
  */
 export function Guide() {
+  const trialDays = useTrialDays()
+
   usePageMeta({
     title: 'How to use GaragePilot — step-by-step guide',
     description:
@@ -274,8 +279,14 @@ export function Guide() {
     if (!canSpeak()) return
     window.speechSynthesis.cancel()
     if (!speaking) return
-    const u = new SpeechSynthesisUtterance(currentStep.say)
-    u.lang = 'en-IN'
+    // Read in Gujarati only where the device has a Gujarati voice.
+    const voice =
+      getLang() === 'gu'
+        ? window.speechSynthesis.getVoices().find((item) => item.lang.toLowerCase().startsWith('gu'))
+        : undefined
+    const u = new SpeechSynthesisUtterance(voice ? t(currentStep.say) : currentStep.say)
+    if (voice) u.voice = voice
+    u.lang = voice ? voice.lang : 'en-IN'
     u.rate = 0.95
     window.speechSynthesis.speak(u)
   }, [speaking, currentStep, run])
@@ -292,7 +303,7 @@ export function Guide() {
 
   const share = async () => {
     const url = guideUrl()
-    const text = 'GaragePilot — watch this short guide to start using your garage app'
+    const text = t('GaragePilot — watch this short guide to start using your garage app')
     if (navigator.share) {
       try {
         await navigator.share({ title: 'GaragePilot guide', text, url })
@@ -639,7 +650,7 @@ export function Guide() {
       <Section labelledBy="faq-title">
         <SectionHeading id="faq-title" eyebrow="Questions" title="Common questions" />
         <div className="mx-auto mt-8 max-w-3xl">
-          <FaqList items={FAQ} />
+          <FaqList items={faqFor(trialDays)} />
         </div>
         <div className="mt-8 flex justify-center">
           <Button variant="outline" leftIcon={<Share2 className="h-4 w-4" />} onClick={share}>

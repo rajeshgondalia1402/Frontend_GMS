@@ -4,12 +4,12 @@ import { cn } from '@/lib/utils'
 export type RegisterStep = 'mobile' | 'otp' | 'details'
 
 const STEPS: { key: RegisterStep; label: string }[] = [
-  { key: 'mobile', label: 'Mobile' },
-  { key: 'otp', label: 'Verify OTP' },
-  { key: 'details', label: 'Garage Details' },
+  { key: 'mobile', label: 'મોબાઈલ' },
+  { key: 'otp', label: 'OTP' },
+  { key: 'details', label: 'ગેરેજની વિગત' },
 ]
 
-/** 1 Mobile — 2 Verify OTP — 3 Garage Details, with the finished ones ticked. */
+/** 1 Mobile — 2 OTP — 3 Garage details (in Gujarati), with the finished ones ticked. */
 export function RegisterStepIndicator({ current }: { current: RegisterStep }) {
   const currentIndex = STEPS.findIndex((step) => step.key === current)
 

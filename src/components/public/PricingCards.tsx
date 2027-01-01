@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom'
 import { Check, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
+import { useTrialDays } from '@/hooks/useTrialDays'
 import { formatCurrency, cn } from '@/lib/utils'
-import { planIncludes, publicPlans } from '@/lib/publicPlans'
+import { planIncludes, publicPlansFor } from '@/lib/publicPlans'
 import type { PublicPlan } from '@/lib/publicPlans'
 
 /**
@@ -24,6 +25,7 @@ export function planHref(plan: PublicPlan, isAuthenticated: boolean): string {
 
 export function PricingCards({ includes = true }: { includes?: boolean }) {
   const { isAuthenticated } = useAuth()
+  const publicPlans = publicPlansFor(useTrialDays())
 
   return (
     <div>

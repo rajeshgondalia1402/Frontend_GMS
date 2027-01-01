@@ -228,7 +228,7 @@ export const howItWorks: HowItWorksStep[] = [
   {
     title: 'Create your garage account',
     description:
-      'Owner name, mobile number, garage name, city and a password. Email is optional, and no card details are asked for.',
+      'Mobile number, garage name, city and a password. No card details are asked for.',
   },
   {
     title: 'Verify your mobile number',
@@ -269,5 +269,5 @@ export interface CustomerReview {
  */
 export const customerReviews: CustomerReview[] = []
 
-/** Garages using GaragePilot today, as the home page states it. */
-export const ACTIVE_GARAGES = '35+'
+/** Garages registered on GaragePilot (105 on 1 Jan 2027), as the home page states it. */
+export const REGISTERED_GARAGES = '100+'

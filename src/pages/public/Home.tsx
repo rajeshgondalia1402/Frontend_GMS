@@ -37,15 +37,17 @@ import {
 import type { FaqItem } from '@/components/public'
 import { useAuth } from '@/context/AuthContext'
 import { usePageMeta } from '@/hooks/usePageMeta'
-import { ACTIVE_GARAGES, benefits, customerReviews, features, homeFeatures, howItWorks } from '@/lib/publicContent'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { REGISTERED_GARAGES, benefits, customerReviews, features, homeFeatures, howItWorks } from '@/lib/publicContent'
 import { MONTHLY_PRICE, YEARLY_PRICE, YEARLY_SAVING } from '@/lib/publicPlans'
+import { trialLength } from '@/lib/trial'
 import { cn, formatCurrency } from '@/lib/utils'
 
 /** Product facts for the strip under the hero — each one true of the app today. */
-const stats = [
-  { prefix: '', count: parseInt(ACTIVE_GARAGES, 10), suffix: ACTIVE_GARAGES.replace(/^\d+/, ''), label: 'garages already use it' },
+const statsFor = (trialDays: number) => [
+  { prefix: '', count: parseInt(REGISTERED_GARAGES, 10), suffix: REGISTERED_GARAGES.replace(/^\d+/, ''), label: 'garages registered' },
   { prefix: '', count: features.length, suffix: '', label: 'modules live in the app' },
-  { prefix: '₹', count: 0, suffix: '', label: 'for the first month' },
+  { prefix: '₹', count: 0, suffix: '', label: `for the first ${trialDays === 30 ? 'month' : trialLength(trialDays)}` },
   { prefix: '₹', count: MONTHLY_PRICE, suffix: '', label: 'a month after that' },
 ]
 
@@ -93,8 +95,8 @@ const billPoints = [
 ]
 
 /** Three short facts about the product, under the hero buttons. */
-const heroPoints = [
-  '1 month free, no card details',
+const heroPointsFor = (trialDays: number) => [
+  `${trialLength(trialDays)} free, no card details`,
   'Sign in with your mobile number',
   'Works on the phone and the desktop',
 ]
@@ -104,11 +106,11 @@ const heroPoints = [
  * flow, the subscription dates on the account, and what the Subscription
  * screen inside the app does and does not do today.
  */
-const faqs: FaqItem[] = [
+const faqsFor = (trialDays: number): FaqItem[] => [
   {
     question: 'Is there really a free trial?',
     answer:
-      'Yes — ₹0 for 1 month. It starts the day your garage account is created, and the app shows the plan, its end date and the days remaining on the dashboard and in the top bar.',
+      `Yes — ₹0 for ${trialLength(trialDays)}. It starts the day your garage account is created, and the app shows the plan, its end date and the days remaining on the dashboard and in the top bar.`,
   },
   {
     question: 'Do I have to enter card details to start?',
@@ -170,10 +172,15 @@ const faqs: FaqItem[] = [
 ]
 
 export function Home() {
+  const trialDays = useTrialDays()
+  const stats = statsFor(trialDays)
+  const heroPoints = heroPointsFor(trialDays)
+  const faqs = faqsFor(trialDays)
+
   usePageMeta({
     title: 'GaragePilot — Garage Management Software for Workshops in India',
     description:
-      'Run your garage on one app: customers and vehicles, job cards, part payments and receipts, invoice PDFs, used car sales, staff, garage expenses, spare parts stock and live profit reports. Free for 1 month, then ₹149/month.',
+      `Run your garage on one app: customers and vehicles, job cards, part payments and receipts, invoice PDFs, used car sales, staff, garage expenses, spare parts stock and live profit reports. Free for ${trialLength(trialDays)}, then ₹149/month.`,
   })
 
   const { isAuthenticated, initializing } = useAuth()
@@ -200,7 +207,7 @@ export function Home() {
                 className="animate-hero-in mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight [animation-delay:120ms] sm:text-5xl lg:text-6xl"
               >
                 Run your garage{' '}
-                <RotatingWord words={heroWords} className="text-brand-flame block min-h-[1.1em]" />
+                <RotatingWord words={heroWords} className="block min-h-[1.1em]" />
               </h1>
 
               <p className="animate-hero-in mx-auto mt-5 max-w-xl text-base leading-relaxed text-blue-100/80 [animation-delay:240ms] sm:text-lg lg:mx-0">
@@ -258,7 +265,7 @@ export function Home() {
                 ))}
               </ul>
 
-              {/* Social proof: how many garages already run on it. */}
+              {/* Social proof: how many garages have registered. */}
               <div className="animate-hero-in mx-auto mt-7 inline-flex items-center gap-3 rounded-2xl [animation-delay:600ms] border border-white/15 bg-white/5 px-4 py-2.5 backdrop-blur lg:mx-0">
                 <div aria-hidden="true" className="flex -space-x-2">
                   {['bg-amber-400', 'bg-emerald-400', 'bg-sky-400', 'bg-rose-400'].map((tone, index) => (
@@ -269,13 +276,13 @@ export function Home() {
                         tone,
                       )}
                     >
-                      {index === 3 ? <span className="text-[10px] font-extrabold">{ACTIVE_GARAGES}</span> : <Wrench className="h-3.5 w-3.5" />}
+                      {index === 3 ? <span className="text-[9px] font-extrabold">{REGISTERED_GARAGES}</span> : <Wrench className="h-3.5 w-3.5" />}
                     </span>
                   ))}
                 </div>
                 <p className="text-left text-sm leading-tight text-blue-100/90">
-                  <span className="block font-bold text-white">{ACTIVE_GARAGES} garages</span>
-                  run their workshop on GaragePilot
+                  <span className="block font-bold text-white">{REGISTERED_GARAGES} garages</span>
+                  registered on GaragePilot
                 </p>
               </div>
             </div>
@@ -500,7 +507,7 @@ export function Home() {
             eyebrow="Customer reviews"
             title="What garage owners"
             highlight="say about us"
-            lead={`${ACTIVE_GARAGES} garages run their workshop on GaragePilot.`}
+            lead={`${REGISTERED_GARAGES} garages have registered on GaragePilot.`}
           />
           <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {customerReviews.map((review, index) => (
@@ -620,7 +627,7 @@ export function Home() {
           eyebrow="Subscription"
           title="One price,"
           highlight="the whole app"
-          lead={`Start free for a month. After that it is ${formatCurrency(
+          lead={`Start free for ${trialLength(trialDays)}. After that it is ${formatCurrency(
             MONTHLY_PRICE,
           )} a month or ${formatCurrency(YEARLY_PRICE)} a year.`}
         />

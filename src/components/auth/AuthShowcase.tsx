@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import {
   BadgeCheck,
   Car,
@@ -8,6 +9,9 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
+import { LanguageSwitch } from '@/i18n/LanguageSwitch'
+import { useTrialDays } from '@/hooks/useTrialDays'
+import { trialName } from '@/lib/trial'
 import { cn } from '@/lib/utils'
 
 export interface ShowcaseCopy {
@@ -41,6 +45,8 @@ function JobLine({ label, amount }: { label: string; amount: string }) {
  * card is an illustration of the product, not anyone's real data.
  */
 export function AuthShowcase({ copy }: { copy: ShowcaseCopy }) {
+  const trialDays = useTrialDays()
+
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-primary-950 px-10 py-10 text-white xl:px-14">
       {/* Blueprint grid + glows */}
@@ -58,9 +64,9 @@ export function AuthShowcase({ copy }: { copy: ShowcaseCopy }) {
 
       {/* Logo */}
       <div className="relative">
-        <span className="inline-flex rounded-xl bg-white px-3 py-2 shadow-lg shadow-black/20">
-          <img src="/brand/garagepilot-logo.png" alt="GaragePilot — Smart Garage Management" className="block h-9 w-auto" />
-        </span>
+        <Link to="/" className="inline-flex rounded-xl bg-white px-3 py-2 shadow-lg shadow-black/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">
+          <img src="/brand/garagepilot-logo.png" alt="GaragePilot — home" className="block h-9 w-auto" />
+        </Link>
       </div>
 
       {/* Copy */}
@@ -137,7 +143,7 @@ export function AuthShowcase({ copy }: { copy: ShowcaseCopy }) {
 
       <div className="relative mt-6 flex items-center gap-2 border-t border-white/10 pt-5 text-xs text-primary-100/70">
         <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-        30-day free trial · No card required · Built for Indian garages
+        {trialName(trialDays)} · No card required · Built for Indian garages
       </div>
     </div>
   )
@@ -150,12 +156,10 @@ export function AuthShowcaseCompact({ copy, className }: { copy: ShowcaseCopy; c
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-accent-500/25 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-primary-500/30 blur-3xl" />
       <div className="relative flex items-center justify-between">
-        <span className="inline-flex rounded-lg bg-white px-2.5 py-1.5">
-          <img src="/brand/garagepilot-logo.png" alt="GaragePilot — Smart Garage Management" className="block h-7 w-auto" />
-        </span>
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/15">
-          <Wrench className="h-4 w-4 text-accent-300" />
-        </span>
+        <Link to="/" className="inline-flex rounded-lg bg-white px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">
+          <img src="/brand/garagepilot-logo.png" alt="GaragePilot — home" className="block h-7 w-auto" />
+        </Link>
+        <LanguageSwitch tone="dark" />
       </div>
       <p className="relative mt-5 text-[11px] font-semibold uppercase tracking-wider text-accent-300">{copy.eyebrow}</p>
       <p className="relative mt-1 text-xl font-bold leading-snug">{copy.title}</p>

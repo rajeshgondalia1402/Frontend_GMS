@@ -22,6 +22,14 @@ export async function getPlans(): Promise<RenewalPlan[]> {
   return data.plans ?? []
 }
 
+/** The free trial a garage registering now gets, in days. Public, same endpoint as `getPlans`. */
+export async function getTrialDays(): Promise<number | null> {
+  const data = await apiRequest<{ trial?: { durationDays: number } | null }>('/subscription/plans', {
+    auth: false,
+  })
+  return data.trial?.durationDays ?? null
+}
+
 /** `GET /api/subscription/current` — access state, current and upcoming periods. */
 export function getCurrent(): Promise<CurrentSubscriptionData> {
   return apiRequest<CurrentSubscriptionData>('/subscription/current')
@@ -63,6 +71,7 @@ export function verifyPayment(payload: VerifyPaymentPayload): Promise<VerifyPaym
 
 export const subscriptionService = {
   getPlans,
+  getTrialDays,
   getCurrent,
   getHistory,
   getPayments,

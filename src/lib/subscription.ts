@@ -128,7 +128,10 @@ export function getSubscriptionView(
   if (subscription.status !== 'ACTIVE' || daysRemaining <= 0) {
     return { ...dates, status: 'expired', daysRemaining: 0, daysUsed: totalDays, progress: 1 }
   }
-  if (daysRemaining <= 7) return { ...dates, status: 'expiring', daysRemaining }
+  // The last week - but at most half of a short period, so a 7-day trial does not
+  // open on "expires soon, renew now" the moment the garage registers.
+  const expiringFrom = Math.min(7, Math.floor(totalDays / 2))
+  if (daysRemaining <= expiringFrom) return { ...dates, status: 'expiring', daysRemaining }
 
   return {
     ...dates,
