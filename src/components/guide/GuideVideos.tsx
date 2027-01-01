@@ -25,12 +25,12 @@ interface Demo {
  */
 const DEMOS: Record<Lang, Record<VideoKind, Demo>> = {
   gu: {
-    full: { id: 'f1UeSCKUCnk', length: '2:20', poster: '/guide/demo-full-gu.webp' },
-    short: { id: 'g9kRgm2wPQ0', length: '0:30', poster: '/guide/demo-short-gu.webp' },
+    full: { id: 'f1UeSCKUCnk', length: '2:20', poster: '/demo-videos/demo-full-gu.webp' },
+    short: { id: 'g9kRgm2wPQ0', length: '0:30', poster: '/demo-videos/demo-short-gu.webp' },
   },
   en: {
-    full: { id: 'x9y8dZlAICU', length: '2:17', poster: '/guide/demo-full-en.webp' },
-    short: { id: 'jsloJMPZ0YM', length: '0:30', poster: '/guide/demo-short-en.webp' },
+    full: { id: 'x9y8dZlAICU', length: '2:17', poster: '/demo-videos/demo-full-en.webp' },
+    short: { id: 'jsloJMPZ0YM', length: '0:30', poster: '/demo-videos/demo-short-en.webp' },
   },
 }
 
